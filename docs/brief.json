@@ -1,0 +1,38 @@
+{
+  "what": {
+    "value": 37,
+    "unit": "seconds to live",
+    "measuredAt": "2026-11-29",
+    "source": "bench/north-star.json"
+  },
+  "who": {
+    "value": 3,
+    "unit": "publishers (the anonymous one counts once)",
+    "measuredAt": "2026-11-29",
+    "source": "https://api.github.com/repos/flisk-sh/pages/git/matching-refs/heads/space/"
+  },
+  "why": {
+    "value": 102,
+    "unit": "spaces published",
+    "measuredAt": "2026-11-29",
+    "source": "https://api.github.com/repos/flisk-sh/pages/git/matching-refs/heads/space/"
+  },
+  "how": {
+    "value": 0.788,
+    "unit": "share of publish runs that succeed, last 30 days",
+    "measuredAt": "2026-11-29",
+    "source": "bench/north-star.json"
+  },
+  "where": {
+    "value": 288,
+    "unit": "npm downloads, last 30 days",
+    "measuredAt": "2026-11-29",
+    "source": "https://api.npmjs.org/downloads/point/last-month/@flisk-sh/pages"
+  },
+  "when": {
+    "value": 18,
+    "unit": "spaces published or updated in the last 7 days",
+    "measuredAt": "2026-11-29",
+    "source": "https://pages.flisk.si/spaces.json"
+  }
+}

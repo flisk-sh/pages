@@ -10,5 +10,50 @@
     "workflow-permissions": "block"
   },
   "status": "production",
-  "owner": "@odykyi"
+  "owner": "@odykyi",
+  "north_star": {
+    "metric": "median seconds from a one-click publish to the page being live",
+    "baseline": "the first 30 successful publishes (2026-10-28 onwards), measured the same way",
+    "target": {
+      "ratio": 1.5,
+      "better": "lower"
+    },
+    "result": "bench/north-star.json",
+    "evidence": "bench/README.md",
+    "measure": "node bench/north-star.mjs",
+    "max_age_days": 30
+  },
+  "brief": {
+    "what": {
+      "answer": "turns an agent-built page into a public link with one command",
+      "metric": "seconds from publish to live page",
+      "target": 21,
+      "better": "lower"
+    },
+    "who": {
+      "answer": "people and agents that build interactive pages and want to share them",
+      "metric": "publishers with a live space",
+      "target": 10
+    },
+    "why": {
+      "answer": "a page an agent builds is only useful once someone else can open it",
+      "metric": "spaces published",
+      "target": 200
+    },
+    "how": {
+      "answer": "checks the page, commits it to a git branch and deploys a static site, with no keys",
+      "metric": "share of publish runs that succeed",
+      "target": 0.95
+    },
+    "where": {
+      "answer": "live at pages.flisk.si and through npx @flisk-sh/pages",
+      "metric": "npm downloads in 30 days",
+      "target": 500
+    },
+    "when": {
+      "answer": "each time an agent finishes a dashboard, explainer or mockup",
+      "metric": "spaces updated in 7 days",
+      "target": 20
+    }
+  }
 }
