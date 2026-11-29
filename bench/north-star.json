@@ -1,0 +1,12 @@
+{
+ "value": 37,
+ "baseline": 31.5,
+ "unit": "seconds, publish request to live page (median)",
+ "runs": 30,
+ "baselineRuns": 30,
+ "baselineFrom": "2026-10-28",
+ "recentFrom": "2026-11-08",
+ "publishesLast30Days": 66,
+ "successRateLast30Days": 0.788,
+ "measuredAt": "2026-11-29T20:37:40.076Z"
+}
