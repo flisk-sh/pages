@@ -8,5 +8,7 @@
     "api-contract": "block",
     "migrations-append-only": "block",
     "workflow-permissions": "block"
-  }
+  },
+  "status": "production",
+  "owner": "@odykyi"
 }
