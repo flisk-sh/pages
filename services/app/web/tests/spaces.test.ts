@@ -214,9 +214,9 @@ describe("the site around the spaces", () => {
 		expect(html).toContain(
 			"connect-src https://analytics.flisk.si https://flisk.si;",
 		);
-		expect(html.match(/<script src/g)).toHaveLength(1);
+		expect(html.match(/<script src/g)).toHaveLength(2);
 		expect(html).toContain(
-			'<script defer data-domain="pages.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Pages" data-icon="put-my-page-online" data-accent="#2d4cc8" data-text="Put a page online with a public link in one step." defer></script>',
+			'<script defer data-domain="pages.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Pages" data-icon="put-my-page-online" data-accent="#2d4cc8" data-text="Put a page online with a public link in one step." defer></script><script src="https://flisk.si/assets/footer.js" defer></script>',
 		);
 	});
 
