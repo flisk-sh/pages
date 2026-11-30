@@ -7,6 +7,7 @@
     "services/*/*"
   ],
   "scripts": {
-    "test": "cd services/app/web && bun test && cd ../publish && bun test && cd ../../../workers/pages-mcp && bun test && cd ../../bin && bun test"
+    "test": "bun test ./tests && cd services/app/web && bun test && cd ../publish && bun test && cd ../../../workers/pages-mcp && bun test && cd ../../bin && bun test",
+    "test:watch": "bun test --watch"
   }
 }
