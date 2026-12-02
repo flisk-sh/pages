@@ -6,10 +6,12 @@ import {
 	COPY,
 	DETECT,
 	DETECT_HASH,
+	LANG_NAME,
 	LANGS,
 	langPath,
 	pickLang,
 } from "../src/i18n";
+import { PICK_JS, SHORT } from "../src/pages";
 import { readSpaces } from "../src/spaces";
 
 const spaces = readSpaces(join(import.meta.dir, "fixtures", "spaces"), {
@@ -232,17 +234,17 @@ describe("the Hindi pages", () => {
 			// No script of its own and no language redirect: a Hindi page stays where it is.
 			expect(html).not.toContain(DETECT);
 			expect(html).not.toContain(DETECT_HASH);
-			expect(html).toContain('hreflang="en" lang="en">English</a>');
+			expect(html).toContain('hreflang="en" lang="en"><span>English</span>');
 		},
 	);
 
-	it("the English link in the footer asks the English page to remember the choice", async () => {
+	it("the English row of the header picker asks the English page to remember the choice", async () => {
 		const html = await page("/hi/about");
 		expect(html).toContain(
-			'<a href="/about?lang=en" hreflang="en" lang="en">English</a>',
+			'<a href="/about?lang=en" hreflang="en" lang="en"><span>English</span>',
 		);
 		expect(html).toContain(
-			'<a href="/hi/about" hreflang="hi" lang="hi" aria-current="true">हिन्दी</a>',
+			'<a href="/hi/about" hreflang="hi" lang="hi" aria-current="true"><span>हिन्दी</span>',
 		);
 	});
 
@@ -292,17 +294,83 @@ describe("the English pages", () => {
 		expect(html).toContain(
 			'<link rel="alternate" hreflang="x-default" href="https://tool.test/">',
 		);
-		expect(html).toContain('<a href="/hi/" hreflang="hi" lang="hi">हिन्दी</a>');
+		expect(html).toContain(
+			'<a href="/hi/" hreflang="hi" lang="hi"><span>हिन्दी</span>',
+		);
 	});
 
-	it("the picker is the only inline script", async () => {
+	it("the only inline scripts are DETECT and the picker's Escape script, both allowed by hash", async () => {
+		const pickHash = `'sha256-${createHash("sha256").update(PICK_JS).digest("base64")}'`;
 		for (const path of ["/", "/about", "/share", "/@sam/"]) {
 			const html = await page(path);
 			const inline = [
 				...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*ld\+json)[^>]*>/g),
 			].map((m) => m[0]);
-			expect(inline, path).toEqual(["<script>"]);
+			expect(inline, path).toEqual(["<script>", "<script>"]);
+			expect(html, path).toContain(pickHash);
 		}
+		expect(await page("/hi/about")).toContain(pickHash);
+	});
+});
+
+describe("the header language picker", () => {
+	const picker = async (path: string) =>
+		(await page(path)).match(
+			/<details class="lang">[\s\S]*?<\/details>/,
+		)?.[0] ?? "";
+
+	it("sits in the header before the GitHub button, and the footer has no second switcher", async () => {
+		const html = await page("/");
+		const header =
+			html.match(/<header class="top">[\s\S]*?<\/header>/)?.[0] ?? "";
+		expect(header).toContain('<details class="lang">');
+		expect(header.indexOf('<details class="lang">')).toBeLessThan(
+			header.indexOf('class="gh"'),
+		);
+		expect(html).not.toContain('class="langs"');
+		expect(html.match(/<details class="lang">/g)).toHaveLength(1);
+	});
+
+	it("lists exactly the languages the site serves, English first, in their own names", async () => {
+		const rows = [
+			...(await picker("/")).matchAll(
+				/<a href="([^"]*)" hreflang="([^"]+)" lang="([^"]+)"[^>]*><span>([^<]+)<\/span>/g,
+			),
+		].map((m) => [m[2], m[3], m[4]]);
+		expect(rows).toEqual(LANGS.map((l) => [l, l, LANG_NAME[l]]));
+		expect(LANGS[0]).toBe("en");
+	});
+
+	it("marks the current language with a check and aria-current, on Hindi pages too", async () => {
+		const en = await picker("/about");
+		expect(en).toContain(
+			'<a href="/about" hreflang="en" lang="en" aria-current="true">',
+		);
+		expect(en).toContain('<a href="/hi/about" hreflang="hi" lang="hi">');
+		expect(en).toContain(`<span lang="en">${SHORT.en}</span>`);
+		expect(en).toContain('aria-label="Language"');
+		const hi = await picker("/hi/about");
+		expect(hi).toContain(
+			'<a href="/hi/about" hreflang="hi" lang="hi" aria-current="true">',
+		);
+		expect(hi).toContain(`<span lang="hi">${SHORT.hi}</span>`);
+		expect(hi).toContain(
+			'<a href="/about?lang=en" hreflang="en" lang="en"><span>',
+		);
+		expect(hi).not.toContain('hreflang="en" lang="en" aria-current');
+	});
+
+	it("never redirects or reads the browser's language", async () => {
+		const html = await page("/hi/about");
+		expect(html).not.toContain("navigator");
+		expect(PICK_JS).not.toContain("navigator");
+		expect(PICK_JS).not.toContain("location");
+		expect(await picker("/")).not.toContain("navigator");
+	});
+
+	it("shows no chevron, and has the Escape and outside-click handling", () => {
+		expect(PICK_JS).toContain('e.key==="Escape"');
+		expect(PICK_JS).toContain("d.contains(e.target)");
 	});
 });
 

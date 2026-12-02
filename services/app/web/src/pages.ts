@@ -1,6 +1,7 @@
 // The site's own pages, written once at build time with no JavaScript: home with the newest spaces, a publisher's
 // spaces, about with the FAQ, and not found. Each one passes its own PageMeta to head(), which writes every SEO tag.
 // GitHub Pages sends no headers, so the policy that allows no scripts is a <meta> at the top of the head.
+import { createHash } from "node:crypto";
 import { FRAME_HOSTS, LIMITS, SCRIPT_HOSTS } from "./check.mjs";
 import {
 	COPY,
@@ -16,10 +17,18 @@ import { esc, faqJsonLd, head, type PageMeta } from "./seo";
 import { SITE } from "./site";
 import { links, type Space, spacePath } from "./spaces";
 
+// The language picker closes on Escape and on a click outside it. That needs a little script on every page, so it is
+// allowed by its hash in each page's policy (English pages also keep DETECT's hash).
+export const PICK_JS = `(function(){var d=document.querySelector("details.lang");if(!d)return;d.addEventListener("keydown",function(e){if(e.key==="Escape"&&d.open){d.open=false;d.querySelector("summary").focus()}});document.addEventListener("click",function(e){if(d.open&&!d.contains(e.target))d.open=false})})()`;
+const PICK_HASH = `'sha256-${createHash("sha256").update(PICK_JS).digest("base64")}'`;
+
+/** The short label on the header pill: the language's code, in capitals. */
+export const SHORT: Record<Lang, string> = { en: "EN", hi: "HI" };
+
 // Spaces are previewed live in sandboxed frames (no allow-same-origin, so a space cannot reach this page), and
 // publishers' GitHub avatars, the DevHunt footer badge and Flisk org-bar icons are the images from elsewhere.
 const policyFor = (lang: Lang) =>
-	`default-src 'none'; script-src ${lang === DEFAULT_LANG ? `${DETECT_HASH} ` : ""}https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si; font-src https://flisk.si; img-src 'self' https://avatars.githubusercontent.com https://devhunt.org https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'`;
+	`default-src 'none'; script-src ${lang === DEFAULT_LANG ? `${DETECT_HASH} ` : ""}https://flisk.si https://flisk.sh ${PICK_HASH}; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si; font-src https://flisk.si; img-src 'self' https://avatars.githubusercontent.com https://devhunt.org https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'`;
 
 const STYLE = `
 :root{--bg:${SITE.themeColor.light};--fg:#141413;--muted:#66625b;--faint:#97928a;--line:#e7e2d8;--line2:#d6d0c3;--card:#fff;--soft:#f3f0e9;--accent:#2d4cc8;--accent2:#5b74ff;--mark:#ffe27a;--ink:#141413;--onink:#f4f2ec;--shadow:0 1px 2px rgba(20,20,19,.06),0 12px 40px -12px rgba(20,20,19,.18)}
@@ -32,7 +41,21 @@ a{color:var(--accent)}code,pre,.mono{font-family:ui-monospace,SFMono-Regular,"Je
 .brand{color:var(--fg);text-decoration:none;font-weight:800;font-size:17px;letter-spacing:-.02em;display:flex;gap:9px;align-items:center}.brand span{color:var(--faint);font-weight:500}
 .top nav{display:flex;gap:6px;align-items:center;font-size:14px}.top nav a{color:var(--muted);text-decoration:none;padding:7px 11px;border-radius:9px}.top nav a:hover{color:var(--fg);background:var(--soft)}
 .top nav a.gh{color:var(--fg);border:1px solid var(--line2);font-weight:600}
+.top nav,.brand{white-space:nowrap;flex-shrink:0}.brand{min-width:0}
 @media (max-width:640px){.top nav a.hide-sm{display:none}}
+@media (max-width:560px){.brand span{display:none}}
+.lang{position:relative}
+.lang summary{list-style:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border:1px solid var(--line2);border-radius:999px;background:var(--soft);color:var(--muted);font-size:13px;font-weight:600;letter-spacing:.02em;cursor:pointer;user-select:none}
+.lang summary::-webkit-details-marker{display:none}
+.lang summary:hover,.lang[open] summary{color:var(--fg)}
+.lang summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-color-scheme:dark){.lang summary{border-color:rgba(255,255,255,.2)}}
+.lang-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:6;min-width:176px;margin:0;padding:6px;list-style:none;background:var(--card);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow)}
+.top nav .lang-menu a{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:8px 10px;border-radius:8px;color:var(--fg);font-size:14px;font-weight:500}
+.top nav .lang-menu a:hover{background:var(--soft)}
+.top nav .lang-menu a[aria-current]{font-weight:700}
+.lang-menu .ck::before{content:"✓";color:var(--accent);font-weight:800}
+.lang-menu a:not([aria-current]) .ck::before{content:none}
 .btn{display:inline-flex;align-items:center;gap:8px;font-weight:650;font-size:15px;text-decoration:none;padding:12px 18px;border-radius:12px;border:1px solid var(--line2);color:var(--fg);background:var(--card);transition:transform .15s,box-shadow .15s}
 .btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}.btn.primary{background:var(--ink);color:var(--onink);border-color:var(--ink)}
 @media (prefers-color-scheme:dark){.btn.primary{background:var(--onink);color:var(--ink);border-color:var(--onink)}}
@@ -103,7 +126,6 @@ h2{font-size:clamp(28px,3.6vw,42px);line-height:1.05;letter-spacing:-.035em;font
 dl{margin:0}dt{font-weight:700;font-size:17px;margin-top:26px;letter-spacing:-.01em}dd{margin:6px 0 0;color:var(--muted)}
 .page h2{margin-top:56px}.page p{color:var(--muted)}.page code{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.9em}
 footer{margin-top:96px;border-top:1px solid var(--line);padding:28px 0 48px;color:var(--faint);font-size:14px}
-footer .langs{display:flex;gap:8px;align-items:center}footer .langs a[aria-current]{color:var(--fg);font-weight:700;text-decoration:none}
 html[lang=hi] body{line-height:1.75}html[lang=hi] :is(h1,h2,.brand,.strip b,.steps b,.why b,.meta b,dt,.eyebrow,.pill b){letter-spacing:0;text-transform:none}
 html[lang=hi] h1{line-height:1.3;font-weight:800}html[lang=hi] h2{line-height:1.35}html[lang=hi] .lede,html[lang=hi] .sub{max-width:none}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}footer a{color:var(--muted)}footer .badge{flex-basis:100%}footer .badge img{display:block}
@@ -125,23 +147,26 @@ function layout(
 	const root = rootOf(base);
 	const lang = meta.lang ?? DEFAULT_LANG;
 	const t = COPY[lang];
-	// Hindi pages carry no script of their own; going back to English asks the English page to remember it (?lang=en).
-	const switcher = LANGS.map((l) => {
+	// The header picker: one row per language the site serves. Going back to English asks the English page to remember
+	// the choice (?lang=en). The picker is a details element, so it works without script; PICK_JS adds Escape and outside clicks.
+	const rows = LANGS.map((l) => {
 		const target = meta.alt?.[l] ?? langPath(l, "");
 		const href = `${root}/${target}${l === DEFAULT_LANG && lang !== DEFAULT_LANG ? "?lang=en" : ""}`;
-		return `<a href="${href}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ""}>${esc(LANG_NAME[l])}</a>`;
-	}).join(" · ");
+		return `<li><a href="${href}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ""}><span>${esc(LANG_NAME[l])}</span><span class="ck" aria-hidden="true"></span></a></li>`;
+	}).join("");
+	const picker = `<details class="lang"><summary aria-label="${esc(t.switcherLabel)}"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg><span lang="${lang}">${SHORT[lang]}</span></summary><ul class="lang-menu">${rows}</ul></details>`;
 	const home = `${root}/${langPath(lang, "")}`;
 	const about = `${root}/${langPath(lang, "about")}`;
 	return `<!doctype html><html lang="${lang}"><head>
 <meta http-equiv="Content-Security-Policy" content="${policy}">
 ${head(base, meta)}
 ${lang === DEFAULT_LANG ? `<script>${DETECT}</script>\n` : ""}<style>${STYLE}</style><script defer data-domain="pages.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Pages" data-icon="put-my-page-online" data-accent="#2d4cc8" data-text="Put a page online with a public link in one step." defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head><body>
-<header class="top"><div class="wrap"><a class="brand" href="${home}"><img src="${root}/icon.svg" alt="" width="26" height="26">${esc(SITE.name)}<span>.flisk.si</span></a><nav aria-label="${esc(t.navLabel)}"><a class="hide-sm" href="${home}#spaces">${esc(t.navSpaces)}</a><a class="hide-sm" href="${home}#how">${esc(t.navHow)}</a><a href="${about}">${esc(t.navFaq)}</a><a class="gh" href="${SITE.repo}">GitHub</a></nav></div></header>
+<header class="top"><div class="wrap"><a class="brand" href="${home}"><img src="${root}/icon.svg" alt="" width="26" height="26">${esc(SITE.name)}<span>.flisk.si</span></a><nav aria-label="${esc(t.navLabel)}"><a class="hide-sm" href="${home}#spaces">${esc(t.navSpaces)}</a><a class="hide-sm" href="${home}#how">${esc(t.navHow)}</a><a href="${about}">${esc(t.navFaq)}</a>${picker}<a class="gh" href="${SITE.repo}">GitHub</a></nav></div></header>
 <main>
 ${body}
 </main>
-<footer><div class="wrap"><span>${t.footerHtml(`<a href="${SITE.repo}">${SITE.repoSlug}</a>`)}</span><span>${t.madeByHtml(`<a href="${SITE.author.url}">${esc(SITE.author.name)}</a>`, `<a href="${about}">${esc(t.navFaq)}</a>`, `<a href="${root}/spaces.json">spaces.json</a>`)}</span><span class="langs" role="group" aria-label="${esc(t.switcherLabel)}">${switcher}</span><div class="badge"><a href="https://devhunt.org/tool/pages" target="_blank" rel="noopener" title="Pages on DevHunt"><img src="https://devhunt.org/badge/pages.svg" alt="Pages - Featured on DevHunt" width="220" height="54" loading="lazy"></a></div></div></footer>
+<footer><div class="wrap"><span>${t.footerHtml(`<a href="${SITE.repo}">${SITE.repoSlug}</a>`)}</span><span>${t.madeByHtml(`<a href="${SITE.author.url}">${esc(SITE.author.name)}</a>`, `<a href="${about}">${esc(t.navFaq)}</a>`, `<a href="${root}/spaces.json">spaces.json</a>`)}</span><div class="badge"><a href="https://devhunt.org/tool/pages" target="_blank" rel="noopener" title="Pages on DevHunt"><img src="https://devhunt.org/badge/pages.svg" alt="Pages - Featured on DevHunt" width="220" height="54" loading="lazy"></a></div></div></footer>
+<script>${PICK_JS}</script>
 </body></html>`;
 }
 
@@ -336,7 +361,7 @@ export function aboutPage(base: string, lang: Lang = DEFAULT_LANG): string {
 
 // The share page runs one same-origin script and nothing else. It is the only page that allows scripts.
 const sharePolicyFor = (lang: Lang) =>
-	`default-src 'none'; script-src 'self' ${lang === DEFAULT_LANG ? `${DETECT_HASH} ` : ""}https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si; font-src https://flisk.si; img-src 'self' https://devhunt.org https://flisk.si; base-uri 'none'; form-action 'none'`;
+	`default-src 'none'; script-src 'self' ${lang === DEFAULT_LANG ? `${DETECT_HASH} ` : ""}https://flisk.si https://flisk.sh ${PICK_HASH}; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si; font-src https://flisk.si; img-src 'self' https://devhunt.org https://flisk.si; base-uri 'none'; form-action 'none'`;
 
 export function sharePage(
 	base: string,
