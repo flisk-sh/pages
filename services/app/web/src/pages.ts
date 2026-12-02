@@ -39,13 +39,12 @@ a{color:var(--accent)}code,pre,.mono{font-family:ui-monospace,SFMono-Regular,"Je
 .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid transparent}
 .top .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;height:64px}
 .brand{color:var(--fg);text-decoration:none;font-weight:800;font-size:17px;letter-spacing:-.02em;display:flex;gap:9px;align-items:center}.brand span{color:var(--faint);font-weight:500}
-.top nav{display:flex;gap:6px;align-items:center;font-size:14px}.top nav a{color:var(--muted);text-decoration:none;padding:7px 11px;border-radius:9px}.top nav a:hover{color:var(--fg);background:var(--soft)}
+.top nav{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap;flex-shrink:0}.top nav a{color:var(--muted);text-decoration:none;padding:7px 11px;border-radius:9px}.top nav a:hover{color:var(--fg);background:var(--soft)}
 .top nav a.gh{color:var(--fg);border:1px solid var(--line2);font-weight:600}
-.top nav,.brand{white-space:nowrap;flex-shrink:0}.brand{min-width:0}
+.brand{white-space:nowrap;min-width:0;flex-shrink:1;overflow:hidden}.brand img{flex-shrink:0}.brand span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:640px){.top nav a.hide-sm{display:none}}
-@media (max-width:560px){.brand span{display:none}}
 .lang{position:relative}
-.lang summary{list-style:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border:1px solid var(--line2);border-radius:999px;background:var(--soft);color:var(--muted);font-size:13px;font-weight:600;letter-spacing:.02em;cursor:pointer;user-select:none}
+.lang summary{list-style:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border:1px solid var(--line2);border-radius:999px;background:var(--soft);color:var(--muted);font-size:13px;font-weight:600;letter-spacing:.02em;cursor:pointer;user-select:none;white-space:nowrap;flex-shrink:0}
 .lang summary::-webkit-details-marker{display:none}
 .lang summary:hover,.lang[open] summary{color:var(--fg)}
 .lang summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -154,7 +153,7 @@ function layout(
 		const href = `${root}/${target}${l === DEFAULT_LANG && lang !== DEFAULT_LANG ? "?lang=en" : ""}`;
 		return `<li><a href="${href}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ""}><span>${esc(LANG_NAME[l])}</span><span class="ck" aria-hidden="true"></span></a></li>`;
 	}).join("");
-	const picker = `<details class="lang"><summary aria-label="${esc(t.switcherLabel)}"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg><span lang="${lang}">${SHORT[lang]}</span></summary><ul class="lang-menu">${rows}</ul></details>`;
+	const picker = `<details class="lang"><summary aria-label="Language"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg><span lang="${lang}">${SHORT[lang]}</span></summary><ul class="lang-menu">${rows}</ul></details>`;
 	const home = `${root}/${langPath(lang, "")}`;
 	const about = `${root}/${langPath(lang, "about")}`;
 	return `<!doctype html><html lang="${lang}"><head>

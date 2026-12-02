@@ -94,7 +94,7 @@ describe("the copy", () => {
 });
 
 describe("pickLang", () => {
-	it("reads Accept-Language and navigator.languages", () => {
+	it("reads Accept-Language and a list of language tags", () => {
 		expect(pickLang("hi")).toBe("hi");
 		expect(pickLang("hi-IN,en;q=0.8")).toBe("hi");
 		expect(pickLang("HI-in")).toBe("hi");
@@ -168,15 +168,11 @@ function run(opts: {
 }
 
 describe("the language picker on the English pages", () => {
-	it("moves a Hindi browser to the Hindi page, keeping the #fragment", () => {
-		expect(run({ languages: ["hi-IN", "en"] }).moved).toBe("/hi/about");
-		expect(run({ languages: ["hi"], hash: "#how" }).moved).toBe(
-			"/hi/about#how",
-		);
-		expect(run({ languages: ["de", "hi"] }).moved).toBe("/hi/about");
-	});
-
-	it("leaves English and other browsers alone", () => {
+	it("never moves a reader by the browser's language, Hindi or not", () => {
+		expect(DETECT).not.toContain("navigator");
+		expect(run({ languages: ["hi-IN", "en"] }).moved).toBeUndefined();
+		expect(run({ languages: ["hi"], hash: "#how" }).moved).toBeUndefined();
+		expect(run({ languages: ["de", "hi"] }).moved).toBeUndefined();
 		expect(run({ languages: ["en-US", "hi"] }).moved).toBeUndefined();
 		expect(run({ languages: ["de"] }).moved).toBeUndefined();
 		expect(run({ languages: [] }).moved).toBeUndefined();
@@ -200,8 +196,11 @@ describe("the language picker on the English pages", () => {
 		expect(r.store["pages-lang"]).toBe("hi");
 	});
 
-	it("still decides by the browser's language when storage is blocked", () => {
-		expect(run({ languages: ["hi"], storage: false }).moved).toBe("/hi/about");
+	it("does not decide by the browser's language when storage is blocked", () => {
+		expect(run({ languages: ["hi"], storage: false }).moved).toBeUndefined();
+		expect(
+			run({ languages: ["en"], search: "?lang=hi", storage: false }).moved,
+		).toBe("/hi/about");
 	});
 });
 
@@ -354,6 +353,9 @@ describe("the header language picker", () => {
 			'<a href="/hi/about" hreflang="hi" lang="hi" aria-current="true">',
 		);
 		expect(hi).toContain(`<span lang="hi">${SHORT.hi}</span>`);
+		// The summary's name is the literal "Language" on every page, never translated.
+		expect(hi).toContain('aria-label="Language"');
+		expect(hi).not.toContain("भाषा");
 		expect(hi).toContain(
 			'<a href="/about?lang=en" hreflang="en" lang="en"><span>',
 		);
@@ -368,9 +370,44 @@ describe("the header language picker", () => {
 		expect(await picker("/")).not.toContain("navigator");
 	});
 
-	it("shows no chevron, and has the Escape and outside-click handling", () => {
+	it("shows no chevron: the summary is the globe and the label only", async () => {
+		for (const path of ["/", "/about", "/hi/about"]) {
+			const summary =
+				(await picker(path)).match(/<summary[\s\S]*?<\/summary>/)?.[0] ?? "";
+			expect(summary, path).not.toBe("");
+			expect(summary.match(/<svg[\s\S]*?<\/svg>/g), path).toHaveLength(1);
+			expect(summary, path).not.toMatch(/chevron|caret|[▾▼⌄˅]/i);
+			const inner = summary
+				.replace(/^<summary[^>]*>/, "")
+				.replace(/<\/summary>$/, "")
+				.replace(/<svg[\s\S]*?<\/svg>/, "");
+			expect(inner, path).toMatch(/^<span lang="[a-z]+">[A-Z]{2}<\/span>$/);
+		}
+		const html = await page("/");
+		expect(html).not.toMatch(/\.lang summary::(after|before)/);
+		expect(html).not.toMatch(/lang-menu-(chevron|caret)|\.ck-chevron/);
+	});
+
+	it("has the Escape and outside-click handling", () => {
 		expect(PICK_JS).toContain('e.key==="Escape"');
 		expect(PICK_JS).toContain("d.contains(e.target)");
+	});
+
+	it("stays in the header at every width: the bar cannot wrap and the pill cannot shrink", async () => {
+		const html = await page("/");
+		const css = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "";
+		// The bar is one row: nav and pill never wrap, and the brand gives up room before the nav does.
+		expect(css).toContain(
+			".top .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;height:64px}",
+		);
+		expect(css).toMatch(/\.top nav\{[^}]*white-space:nowrap;flex-shrink:0\}/);
+		expect(css).toMatch(
+			/\.lang summary\{[^}]*white-space:nowrap;flex-shrink:0\}/,
+		);
+		expect(css).toMatch(/\.brand\{[^}]*flex-shrink:1;overflow:hidden\}/);
+		expect(css).toMatch(/\.brand span\{[^}]*text-overflow:ellipsis\}/);
+		// The old phone rule that hid the ".flisk.si" suffix is gone.
+		expect(css).not.toContain(".brand span{display:none}");
 	});
 });
 
