@@ -207,9 +207,9 @@ describe("the site around the spaces", () => {
 		const html = await (await get("/")).text();
 		expect(html).toContain("How GPUs work");
 		expect(html).toContain("default-src 'none'");
-		// The one inline script is the language picker, allowed by its hash and nothing else inline.
+		// The inline scripts are the language detection and the picker's Escape handler, each allowed by its hash.
 		expect(html).toMatch(
-			/script-src 'sha256-[^']+' https:\/\/flisk\.si https:\/\/flisk\.sh;/,
+			/script-src 'sha256-[^']+' https:\/\/flisk\.si https:\/\/flisk\.sh 'sha256-[^']+';/,
 		);
 		expect(html).toContain(
 			"connect-src https://analytics.flisk.si https://flisk.si;",

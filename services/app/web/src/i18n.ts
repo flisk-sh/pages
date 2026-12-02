@@ -1,9 +1,9 @@
 // The site's own pages in more than one language. English is the default and lives at the root (/, /about); every
 // other language lives under its code (/hi/, /hi/about). The site is static (GitHub Pages sends no headers and runs
-// no code), so there is no Accept-Language to read: a few lines of inline script on the English pages read
-// navigator.languages once and move a Hindi reader to /hi/ (DETECT below). Nothing user-published is translated: a
-// space is shown exactly as its publisher wrote it, and so are llms.txt, spaces.json, robots.txt and the sitemaps'
-// addresses. tests/i18n.test.ts fails when a string exists in one language and not in the other.
+// no code), so there is no Accept-Language to read and the browser's language is never used: the reader picks a
+// language in the header, and a few lines of inline script on the English pages keep that choice (DETECT below).
+// Nothing user-published is translated: a space is shown exactly as its publisher wrote it, and so are llms.txt,
+// spaces.json, robots.txt and the sitemaps' addresses. tests/i18n.test.ts fails when a string exists in one language and not in the other.
 import { createHash } from "node:crypto";
 import { SITE } from "./site";
 
@@ -27,9 +27,8 @@ export const isLang = (s: unknown): s is Lang =>
 	typeof s === "string" && (LANGS as readonly string[]).includes(s);
 
 /**
- * Which supported language an Accept-Language header or navigator.languages list asks for first: "hi-IN,en;q=0.8"
- * is Hindi, "de,hi;q=0.7,en;q=0.5" is Hindi too (German is not offered, so the next one counts). The inline script
- * below does the same on a list, so the two stay one rule.
+ * Which supported language an Accept-Language header, or a list of language tags, asks for first: "hi-IN,en;q=0.8"
+ * is Hindi, "de,hi;q=0.7,en;q=0.5" is Hindi too (German is not offered, so the next one counts). Not used to redirect.
  */
 export function pickLang(accept: string | readonly string[] | undefined): Lang {
 	const list = Array.isArray(accept)
@@ -54,10 +53,10 @@ export function pickLang(accept: string | readonly string[] | undefined): Lang {
 }
 
 /**
- * Runs on the English pages only. A reader who chose a language (the footer switcher, or ?lang=hi / ?lang=en) keeps
- * it; otherwise the browser's language list decides. The choice is kept in localStorage, nothing is sent anywhere.
+ * Runs on the English pages only. A reader who chose a language in the header picker (or opened ?lang=hi / ?lang=en)
+ * keeps that choice; the browser's language is never read. The choice is kept in localStorage, nothing is sent anywhere.
  */
-export const DETECT = `(function(){var K="pages-lang",L=location,S=null;try{S=localStorage}catch(e){}var m=/[?&]lang=(en|hi)(?:&|$)/.exec(L.search),p=m&&m[1];try{if(p)S.setItem(K,p);else p=S.getItem(K)}catch(e){}if(!p){var n=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language];for(var i=0;i<n.length;i++){var c=String(n[i]).toLowerCase().split("-")[0];if(c==="hi"||c==="en"){p=c;break}}}if(m&&p==="en"&&history.replaceState)history.replaceState(null,"",L.pathname+L.hash);var a=document.querySelector("link[rel=alternate][hreflang=hi]");if(p==="hi"&&a)L.replace(new URL(a.href).pathname+L.hash);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[hreflang]");if(a)try{S.setItem(K,a.hreflang)}catch(x){}})})()`;
+export const DETECT = `(function(){var K="pages-lang",L=location,S=null;try{S=localStorage}catch(e){}var m=/[?&]lang=(en|hi)(?:&|$)/.exec(L.search),p=m&&m[1];try{if(p)S.setItem(K,p);else p=S.getItem(K)}catch(e){}if(m&&p==="en"&&history.replaceState)history.replaceState(null,"",L.pathname+L.hash);var a=document.querySelector("link[rel=alternate][hreflang=hi]");if(p==="hi"&&a)L.replace(new URL(a.href).pathname+L.hash);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[hreflang]");if(a)try{S.setItem(K,a.hreflang)}catch(x){}})})()`;
 /** The policy that allows exactly that script and no other inline one. */
 export const DETECT_HASH = `'sha256-${createHash("sha256").update(DETECT).digest("base64")}'`;
 
@@ -78,7 +77,6 @@ export interface Copy {
 	navLabel: string;
 	footerHtml: (repo: string) => string;
 	madeByHtml: (author: string, faq: string, json: string) => string;
-	switcherLabel: string;
 	// Home
 	pillTag: string;
 	pillText: string;
@@ -169,7 +167,6 @@ const en: Copy = {
 	footerHtml: (repo) =>
 		`Every space is public, free and a git branch in ${repo}. No keys, no database, no tracking.`,
 	madeByHtml: (author, faq, json) => `Made by ${author} · ${faq} · ${json}`,
-	switcherLabel: "Language",
 	pillTag: "Free",
 	pillText: "No keys, no database, no account for readers",
 	heroHtml: "Your agent builds a page. One command makes it <em>a link.</em>",
@@ -309,7 +306,6 @@ const hi: Copy = {
 		`हर स्पेस सार्वजनिक, मुफ़्त और ${repo} में एक git ब्रांच है। कोई कुंजी नहीं, कोई डेटाबेस नहीं, कोई ट्रैकिंग नहीं।`,
 	madeByHtml: (author, faq, json) =>
 		`${author} द्वारा बनाया गया · ${faq} · ${json}`,
-	switcherLabel: "भाषा",
 	pillTag: "मुफ़्त",
 	pillText: "कोई कुंजी नहीं, कोई डेटाबेस नहीं, पाठकों के लिए कोई खाता नहीं",
 	heroHtml: "आपका एजेंट पेज बनाता है। एक कमांड उसे <em>लिंक बना देती है।</em>",
