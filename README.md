@@ -151,9 +151,13 @@ your folder ──PR from your fork──▶ publish.yml ──check──▶ br
 
 ## Develop
 
+Automated tests are written using Bun's built-in test runner (`bun:test`).
+
 ```bash
 bun install --cwd services/app/web
-bun run test                 # the whole suite from the repo root: web app, publish worker, MCP worker, CLI (bin/)
+bun run test                 # the whole suite from the repo root: root tests, web app, publish worker, MCP worker, CLI (bin/)
+bun run test:watch           # run tests in watch mode
+bun test ./tests             # only the root test suite (GitHub Action, benchmarks, repository integrity, CLI library)
 cd services/app/web
 bun test                     # only the web app: the check, the pages, the SEO files, the workflow scripts, the eval fixtures
 git fetch origin '+refs/heads/space/*:refs/remotes/origin/space/*'
