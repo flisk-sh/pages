@@ -373,3 +373,11 @@ describe("hidden spaces", () => {
 		expect(hidden).toContain("kburym/flisk-candidate-test");
 	});
 });
+
+describe("home page previews", () => {
+	it("renders no live space iframes and uses lazy images for cards", async () => {
+		const html = await (await get("/")).text();
+		expect(html).not.toContain("<iframe");
+		expect(html).toContain('loading="lazy"');
+	});
+});
