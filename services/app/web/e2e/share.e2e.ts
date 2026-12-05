@@ -207,14 +207,12 @@ describe("the gallery", () => {
 		await p.close();
 	});
 
-	it("previews show the page without its bar", async () => {
+	it("shows a static preview that links to the gallery page", async () => {
 		const p = await visit("/@sam/");
-		const frame = p.frames().find((f) => f.url().endsWith("/@sam/report/"));
-		expect(frame).toBeDefined();
-		await frame?.waitForLoadState();
-		expect(
-			await frame?.evaluate(() => !!document.querySelector("[data-pages-bar]")),
-		).toBe(false);
+		const card = p.locator('a.card[href="/@sam/report/"]');
+		expect(await card.locator("img").getAttribute("src")).toBe("/demo.jpg");
+		expect(await card.locator("img").getAttribute("loading")).toBe("lazy");
+		expect(p.frames()).toHaveLength(1);
 		await p.close();
 	});
 });
