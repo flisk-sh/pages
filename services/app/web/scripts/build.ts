@@ -123,7 +123,7 @@ export async function build(meta: Record<string, SpaceGit>) {
 		["/site.webmanifest", "site.webmanifest"],
 		["/.well-known/security.txt", ".well-known/security.txt"],
 		...Object.values(ICONS).map((n): [string, string] => [`/${n}`, n]),
-		...Object.values(DEMO).map((n): [string, string] => [`/${n}`, n]),
+		...[DEMO.poster, DEMO.captions].map((n): [string, string] => [`/${n}`, n]),
 	];
 	for (const [path, file] of site) await write(path, file);
 	for (const handle of new Set(
