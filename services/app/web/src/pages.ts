@@ -177,9 +177,9 @@ const avatar = (handle: string) =>
 		? '<span class="av" aria-hidden="true"></span>'
 		: `<img src="https://avatars.githubusercontent.com/${esc(handle)}?s=48" alt="" width="22" height="22" loading="lazy">`;
 
-/** A live, scaled-down view of the space in a sandboxed frame; the page bar removes itself inside it. */
-function preview(root: string, s: Space): string {
-	return `<div class="view"><iframe src="${root}/${spacePath(s)}" sandbox="allow-scripts" loading="lazy" tabindex="-1" aria-hidden="true" title="${esc(s.title)}" referrerpolicy="no-referrer"></iframe></div>`;
+/** A static preview placeholder for the space; avoids fetching live space iframes on list pages. */
+function preview(root: string, _s: Space): string {
+	return `<div class="view"><img src="${root}/${DEMO.poster}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"></div>`;
 }
 
 // A space's title and description are its publisher's words and are shown as written, in every language.
@@ -270,11 +270,7 @@ export function homePage(
 <ul class="facts">${t.facts.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
 </div>
 <div class="stage">
-<div class="win"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">${heroUrl}</span></div>${
-			hero
-				? `<div class="view"><iframe src="${root}/${spacePath(hero)}" sandbox="allow-scripts" tabindex="-1" aria-hidden="true" title="${esc(hero.title)}" referrerpolicy="no-referrer"></iframe></div>`
-				: `<div class="view"><img src="${root}/${DEMO.poster}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`
-		}</div>
+<div class="win"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">${heroUrl}</span></div><div class="view"><img src="${root}/${DEMO.poster}" alt="" style="width:100%;height:100%;object-fit:cover"></div></div>
 <div class="term mono" aria-label="${esc(t.termLabel)}"><div class="t"><i></i><i></i><i></i></div>
 <p><span class="p">›</span> publish ./${esc(hero?.slug ?? "my-page")} to pages</p>
 <p><span class="ok">✓</span> ${esc(t.termChecked)} <span class="dim">${esc(t.termDim)}</span></p>
