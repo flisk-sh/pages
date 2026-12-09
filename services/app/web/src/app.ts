@@ -113,6 +113,12 @@ export function byHandle(spaces: Space[]): Map<string, Space[]> {
 const alt = (rel: string) =>
 	Object.fromEntries(LANGS.map((l) => [l, langPath(l, rel)]));
 
+export const SECURITY_HEADERS: Record<string, string> = {
+	"X-Content-Type-Options": "nosniff",
+	"Referrer-Policy": "strict-origin-when-cross-origin",
+	"Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+};
+
 export function createApp(options: AppOptions = {}) {
 	const served = options.spaces ?? [];
 	// Shared pages open by their link but are never listed: not on a home page, a handle, spaces.json or the sitemap.
@@ -122,6 +128,15 @@ export function createApp(options: AppOptions = {}) {
 	const lastmod = (options.builtAt ?? new Date()).toISOString().slice(0, 10);
 	const files = loadAssets();
 	const app = new Hono();
+
+	app.use("*", async (c, next) => {
+		await next();
+		for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+			if (!c.res.headers.has(key)) {
+				c.res.headers.set(key, value);
+			}
+		}
+	});
 
 	const baseOf = (c: {
 		req: { url: string; header: (name: string) => string | undefined };
