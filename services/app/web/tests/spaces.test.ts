@@ -242,12 +242,12 @@ describe("the demo video", () => {
 	it("is on the home page with its poster and captions, and the policy allows it", async () => {
 		const html = await (await get("/")).text();
 		expect(html).toContain(
-			'<source src="https://github.com/flisk-sh/pages/releases/latest/download/demo.mp4" type="video/mp4">',
+			'<source src="https://github.com/flisk-sh/pages/releases/download/v1.2.4/demo.mp4" type="video/mp4">',
 		);
 		expect(html).toContain('poster="/demo.jpg"');
 		expect(html).toContain('src="/demo.vtt"');
 		expect(html).toContain(
-			"media-src 'self' https://github.com https://objects.githubusercontent.com",
+			"media-src 'self' https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com",
 		);
 	});
 

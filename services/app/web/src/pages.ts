@@ -28,7 +28,7 @@ export const SHORT: Record<Lang, string> = { en: "EN", hi: "HI" };
 // Spaces are previewed live in sandboxed frames (no allow-same-origin, so a space cannot reach this page), and
 // publishers' GitHub avatars, the DevHunt footer badge and Flisk org-bar icons are the images from elsewhere.
 const policyFor = (lang: Lang) =>
-	`default-src 'none'; script-src ${lang === DEFAULT_LANG ? `${DETECT_HASH} ` : ""}https://flisk.si https://flisk.sh ${PICK_HASH}; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si; font-src https://flisk.si; img-src 'self' https://avatars.githubusercontent.com https://devhunt.org https://flisk.si; media-src 'self' https://github.com https://objects.githubusercontent.com; frame-src 'self'; base-uri 'none'; form-action 'none'`;
+	`default-src 'none'; script-src ${lang === DEFAULT_LANG ? `${DETECT_HASH} ` : ""}https://flisk.si https://flisk.sh ${PICK_HASH}; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si; font-src https://flisk.si; img-src 'self' https://avatars.githubusercontent.com https://devhunt.org https://flisk.si; media-src 'self' https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; frame-src 'self'; base-uri 'none'; form-action 'none'`;
 
 const STYLE = `
 :root{--bg:${SITE.themeColor.light};--fg:#141413;--muted:#66625b;--faint:#97928a;--line:#e7e2d8;--line2:#d6d0c3;--card:#fff;--soft:#f3f0e9;--accent:#2d4cc8;--accent2:#5b74ff;--mark:#ffe27a;--ink:#141413;--onink:#f4f2ec;--shadow:0 1px 2px rgba(20,20,19,.06),0 12px 40px -12px rgba(20,20,19,.18)}
@@ -202,7 +202,7 @@ function cards(
 
 /** The one-minute demo on the home page: video hosted as a release asset, poster and captions in static/. */
 export const DEMO = {
-	video: "https://github.com/flisk-sh/pages/releases/latest/download/demo.mp4",
+	video: "https://github.com/flisk-sh/pages/releases/download/v1.2.4/demo.mp4",
 	poster: "demo.jpg",
 	captions: "demo.vtt",
 } as const;
