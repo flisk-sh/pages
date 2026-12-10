@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "flisk-template-launch",
+      "name": "pages",
     },
     "services/app/publish": {
       "name": "@pages/publish",
