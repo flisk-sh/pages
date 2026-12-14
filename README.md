@@ -165,4 +165,4 @@ bun run build                # _site/, as deployed
 bun run dev                  # preview on :4000 with the spaces the last build gathered
 ```
 
-`flisk up` runs the same preview under [Flisk](https://github.com/flisk-sh/flisk). Launch plan: [LAUNCH.md](LAUNCH.md).
+`flisk up` runs the same preview under [Flisk](https://github.com/flisk-sh/flisk-cli). Launch plan: [LAUNCH.md](LAUNCH.md).
