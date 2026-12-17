@@ -17,6 +17,23 @@ function checkouts(src: string): string[] {
 	return steps.filter((s) => /uses:\s*actions\/checkout@/.test(s));
 }
 
+describe("every Pages deploy", () => {
+	test("is tried again when the first try fails", () => {
+		const deploying = files.filter((f) =>
+			text(f).includes("actions/deploy-pages@"),
+		);
+		expect(deploying.length).toBeGreaterThan(0);
+		for (const f of deploying) {
+			expect(text(f), f).toMatch(
+				/- id: deployment\n\s+continue-on-error: true/,
+			);
+			expect(text(f), f).toMatch(
+				/- id: retry\n\s+if: steps\.deployment\.outcome == 'failure'\n\s+uses: actions\/deploy-pages@/,
+			);
+		}
+	});
+});
+
 describe("workflows never run pull request code", () => {
 	test("the workflows are found", () => {
 		for (const f of ["publish.yml", "publish-anon.yml", "remove.yml"])
