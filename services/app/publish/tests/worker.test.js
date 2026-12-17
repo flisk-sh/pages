@@ -91,6 +91,19 @@ describe("quoted code", () => {
 	});
 });
 
+describe("hostile input", () => {
+	// A backtracking pattern took a minute on the first of these.
+	it.each([
+		["a long unpaired run of backticks", `a${"`".repeat(20_000)}${"x".repeat(19_999)}`],
+		["only backticks", `a${"`".repeat(39_999)}`],
+		["many openers", "```a\n".repeat(8_000)],
+	])("checks %s at once", (_, markdown) => {
+		const start = performance.now();
+		checkMarkdown(markdown);
+		expect(performance.now() - start).toBeLessThan(200);
+	});
+});
+
 describe("changing an anonymous space", () => {
 	const id = "abcdefghjk";
 	const token = "a".repeat(48);
