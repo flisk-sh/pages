@@ -231,7 +231,7 @@ describe("the developer CV", () => {
 		expect(html).toContain('<div class="ev">');
 		expect(html).toContain("<p>Fast JS</p>");
 		expect(html).toContain("Self-reported");
-		expect(html).toContain("No scripts");
+		expect(html).toContain("No cookies");
 	});
 
 	it("lists only the logos it uses and has no scripts", () => {

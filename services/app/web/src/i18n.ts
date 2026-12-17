@@ -165,7 +165,7 @@ const en: Copy = {
 	navFaq: "FAQ",
 	navLabel: "Site",
 	footerHtml: (repo) =>
-		`Every space is public, free and a git branch in ${repo}. No keys, no database, no tracking.`,
+		`Every space is public, free and a git branch in ${repo}. No keys, no database, no cookies.`,
 	madeByHtml: (author, faq, json) => `Made by ${author} · ${faq} · ${json}`,
 	pillTag: "Free",
 	pillText: "No keys, no database, no account for readers",
@@ -188,7 +188,7 @@ const en: Copy = {
 		["One branch per space", "space/you/name, in a public repo"],
 		["A check you can read", "One file decides what may publish"],
 		["Nothing to sign up for", "Your GitHub, your fork, your PR"],
-		["Zero tracking", "No cookies, no analytics, no ads"],
+		["No cookies", "Visits are counted without them. No ads"],
 	],
 	showEyebrow: (name) => `Made with ${name}`,
 	showTitle: "Real pages, live right now",
@@ -303,7 +303,7 @@ const hi: Copy = {
 	navFaq: "अक्सर पूछे जाने वाले प्रश्न",
 	navLabel: "साइट",
 	footerHtml: (repo) =>
-		`हर स्पेस सार्वजनिक, मुफ़्त और ${repo} में एक git ब्रांच है। कोई कुंजी नहीं, कोई डेटाबेस नहीं, कोई ट्रैकिंग नहीं।`,
+		`हर स्पेस सार्वजनिक, मुफ़्त और ${repo} में एक git ब्रांच है। कोई कुंजी नहीं, कोई डेटाबेस नहीं, कोई कुकी नहीं।`,
 	madeByHtml: (author, faq, json) =>
 		`${author} द्वारा बनाया गया · ${faq} · ${json}`,
 	pillTag: "मुफ़्त",
@@ -323,7 +323,7 @@ const hi: Copy = {
 		["हर स्पेस की एक ब्रांच", "space/you/name, एक सार्वजनिक रिपॉज़िटरी में"],
 		["पढ़ी जा सकने वाली जाँच", "एक ही फ़ाइल तय करती है कि क्या प्रकाशित हो सकता है"],
 		["साइन अप की ज़रूरत नहीं", "आपका GitHub, आपका फ़ोर्क, आपका PR"],
-		["कोई ट्रैकिंग नहीं", "कोई कुकी नहीं, कोई एनालिटिक्स नहीं, कोई विज्ञापन नहीं"],
+		["कोई कुकी नहीं", "विज़िट बिना कुकी के गिनी जाती हैं। कोई विज्ञापन नहीं"],
 	],
 	showEyebrow: (name) => `${name} से बने`,
 	showTitle: "असली पेज, अभी लाइव",

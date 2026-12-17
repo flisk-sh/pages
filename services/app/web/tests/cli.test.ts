@@ -333,6 +333,22 @@ describe("pages publish, end to end", () => {
 		).toEqual({});
 	});
 
+	it("a dry run with --anon does not claim you are signed out", () => {
+		const p = Bun.spawnSync(
+			[
+				process.execPath,
+				CLI,
+				"publish",
+				write(tmp(), "note.md", "# Note\n"),
+				"--anon",
+				"--dry-run",
+			],
+			{ env: { PATH: "/nonexistent", PAGES_LOGIN: "Sam", HOME: tmp() } },
+		);
+		expect(p.stdout.toString()).toContain("A publish would send this Markdown");
+		expect(p.stdout.toString()).not.toContain("Not signed in");
+	});
+
 	it("a dry run of a single HTML file names the space after the file", () => {
 		const p = Bun.spawnSync(
 			[

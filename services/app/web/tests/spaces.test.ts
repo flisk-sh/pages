@@ -142,15 +142,17 @@ describe("a Markdown page's title", () => {
 });
 
 describe("the bar on a one-click space", () => {
-	it("holds no script or handler its policy would block, and links the page", () => {
+	it("holds no script or handler its policy would block, and shows the address to copy", () => {
 		const html = bar("https://pages.test", {
 			...(spaces[0] as Space),
 			handle: "anon",
 		});
 		expect(html).not.toContain("<script");
 		expect(html).not.toContain("onclick");
-		expect(html).toContain(
-			'href="https://pages.test/@anon/gpu-explainer/" data-tip="The address of this page',
+		expect(html).toContain(">https://pages.test/@anon/gpu-explainer/</span>");
+		// A link to the page you are on only reloads it.
+		expect(html).not.toContain(
+			'href="https://pages.test/@anon/gpu-explainer/"',
 		);
 	});
 });
