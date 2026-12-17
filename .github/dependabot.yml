@@ -1,7 +1,10 @@
 version: 2
 updates:
+  # The workspace root, not the member: bun.lock lives here. Pointed at services/app/web, Dependabot changes only
+  # that package.json, `bun install --frozen-lockfile` fails, and merging such a pull request stops Deploy and
+  # publishing. From the root it reads `workspaces`, updates the member's package.json and bun.lock together.
   - package-ecosystem: bun
-    directory: /services/app/web
+    directory: /
     schedule:
       interval: weekly
   - package-ecosystem: docker
