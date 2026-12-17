@@ -1,12 +1,13 @@
 # Typecheck, lint and tests on every push and pull request, then the static site built with no spaces and asked
-# for its pages and SEO files. Publish pull requests (spaces/** only) are handled by publish.yml instead.
+# for its pages and SEO files. Publish pull requests (spaces/** only) are handled by publish.yml instead: here they
+# skip Web and Browser E2E. The branch ruleset on main requires the last job, "CI passed", so the workflow has no
+# paths filter: a required check that never reports leaves a pull request waiting forever.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
-    paths-ignore: ["spaces/**"]
 
 permissions:
   contents: read
@@ -16,8 +17,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.diff.outputs.needed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2 # a pull request's merge commit and both its parents
+          persist-credentials: false
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        # HEAD^1 is the base branch in the merge commit. A git error counts as needed.
+        run: |
+          if [ "$EVENT" = pull_request ] && git diff --quiet HEAD^1 HEAD -- . ':(exclude)spaces'; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
   web:
     name: Web
+    needs: changes
+    if: needs.changes.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -60,6 +85,8 @@ jobs:
   browser:
     # Shared and public pages in a real Chromium: good links, bad links and the ones in between (e2e/share.e2e.ts).
     name: Browser E2E
+    needs: changes
+    if: needs.changes.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -75,3 +102,24 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps chromium
       - run: bun test ./e2e/share.e2e.ts
+
+  passed:
+    # The one check the ruleset requires. It must run even after a failure: GitHub counts a skipped job as passed.
+    name: CI passed
+    needs: [changes, web, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Web and Browser E2E passed, or a publish needed neither
+        env:
+          NEEDED: ${{ needs.changes.outputs.needed }}
+          RESULTS: ${{ needs.changes.result }} ${{ needs.web.result }} ${{ needs.browser.result }}
+        run: |
+          case "$NEEDED $RESULTS" in
+            "true success success success" | "false success skipped skipped") ;;
+            *)
+              echo "needed=$NEEDED results=$RESULTS"
+              exit 1
+              ;;
+          esac
