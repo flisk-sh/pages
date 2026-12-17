@@ -99,6 +99,8 @@ h2{font-size:clamp(28px,3.6vw,42px);line-height:1.05;letter-spacing:-.035em;font
 .card .view{aspect-ratio:16/10;border-bottom:1px solid var(--line)}
 .card .view iframe{width:400%;height:400%;transform:scale(.25)}
 .card .view::after{content:"";position:absolute;inset:0}
+.card .cover{display:flex;align-items:flex-end;padding:18px;background:linear-gradient(135deg,hsl(var(--h) 52% 32%),hsl(calc(var(--h) + 45) 60% 17%));color:#fff}
+.cover i{font-style:normal;font-weight:800;font-size:22px;line-height:1.25;letter-spacing:-.02em;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .meta{display:flex;flex-direction:column;gap:6px;padding:16px 18px 18px;flex:1}
 .meta b{font-size:16.5px;line-height:1.3;letter-spacing:-.01em}
 .meta span{color:var(--muted);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -177,9 +179,15 @@ const avatar = (handle: string) =>
 		? '<span class="av" aria-hidden="true"></span>'
 		: `<img src="https://avatars.githubusercontent.com/${esc(handle)}?s=48" alt="" width="22" height="22" loading="lazy">`;
 
-/** A static preview placeholder for the space; avoids fetching live space iframes on list pages. */
-function preview(root: string, _s: Space): string {
-	return `<div class="view"><img src="${root}/${DEMO.poster}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"></div>`;
+/**
+ * A card's cover, drawn from the space's own title: nothing to fetch and no iframe to run, and no two pages look
+ * alike. The colour comes from the address, so a page keeps it. Hidden from screen readers: the title follows.
+ */
+function cover(s: Space): string {
+	let hue = 0;
+	for (const c of spacePath(s))
+		hue = (hue * 31 + (c.codePointAt(0) ?? 0)) % 360;
+	return `<div class="view cover" style="--h:${hue}" aria-hidden="true"><i dir="auto">${esc(s.title)}</i></div>`;
 }
 
 // A space's title and description are its publisher's words and are shown as written, in every language.
@@ -195,7 +203,7 @@ function cards(
 	return `<ul class="grid">${spaces
 		.map(
 			(s) =>
-				`<li><a class="card" href="${root}/${spacePath(s)}">${preview(root, s)}<div class="meta"><b>${esc(s.title)}</b>${s.description ? `<span>${esc(s.description)}</span>` : ""}<small class="who">${withHandle ? `${avatar(s.handle)}<strong>@${esc(s.handle)}</strong> · ` : ""}v${s.versions} · ${esc(ago(s.updated, now, lang))}</small></div></a></li>`,
+				`<li><a class="card" href="${root}/${spacePath(s)}">${cover(s)}<div class="meta"><b>${esc(s.title)}</b>${s.description ? `<span>${esc(s.description)}</span>` : ""}<small class="who">${withHandle ? `${avatar(s.handle)}<strong>@${esc(s.handle)}</strong> · ` : ""}v${s.versions} · ${esc(ago(s.updated, now, lang))}</small></div></a></li>`,
 		)
 		.join("")}</ul>`;
 }

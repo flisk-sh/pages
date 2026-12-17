@@ -426,9 +426,21 @@ describe("hidden spaces", () => {
 });
 
 describe("home page previews", () => {
-	it("renders no live space iframes and uses lazy images for cards", async () => {
+	it("renders no live space iframes on a list page", async () => {
 		const html = await (await get("/")).text();
 		expect(html).not.toContain("<iframe");
-		expect(html).toContain('loading="lazy"');
+	});
+
+	it("gives every card a cover with its own title and colour, not one shared picture", async () => {
+		const html = await (await get("/@sam/")).text();
+		const covers = [
+			...html.matchAll(
+				/<div class="view cover" style="--h:(\d+)" aria-hidden="true"><i dir="auto">([^<]*)<\/i>/g,
+			),
+		];
+		expect(covers.map((m) => m[2])).toContain("Launch notes");
+		expect(covers).toHaveLength(html.split('<a class="card"').length - 1);
+		expect(new Set(covers.map((m) => m[1])).size).toBeGreaterThan(1);
+		expect(html).not.toContain('<img src="/demo.jpg"');
 	});
 });
