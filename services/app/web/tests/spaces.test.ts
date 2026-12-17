@@ -105,6 +105,56 @@ describe("readSpaces", () => {
 	});
 });
 
+describe("a Markdown page's title", () => {
+	const read = (md: string) => {
+		const root = mkdtempSync(join(tmpdir(), "title-"));
+		mkdirSync(join(root, "anon", "abcdefghjk"), { recursive: true });
+		writeFileSync(join(root, "anon", "abcdefghjk", "index.md"), md);
+		const [space] = readSpaces(root);
+		rmSync(root, { recursive: true, force: true });
+		return space?.title;
+	};
+
+	it.each([
+		[
+			"shows the heading's words, not its Markdown",
+			"# **Release** [notes](https://x.com) #\n\nText.",
+			"Release notes",
+		],
+		[
+			"keeps a number that starts it",
+			"# 1. Getting started",
+			"1. Getting started",
+		],
+		[
+			"skips a # comment in a code block",
+			"```sh\n# install\n```\n\n# Real title",
+			"Real title",
+		],
+		[
+			"falls back to the name when only code has a #",
+			"## Setup\n\n```sh\n# install\n```",
+			"abcdefghjk",
+		],
+	])("%s", (_, md, title) => {
+		expect(read(md)).toBe(title);
+	});
+});
+
+describe("the bar on a one-click space", () => {
+	it("holds no script or handler its policy would block, and links the page", () => {
+		const html = bar("https://pages.test", {
+			...(spaces[0] as Space),
+			handle: "anon",
+		});
+		expect(html).not.toContain("<script");
+		expect(html).not.toContain("onclick");
+		expect(html).toContain(
+			'href="https://pages.test/@anon/gpu-explainer/" data-tip="The address of this page',
+		);
+	});
+});
+
 describe("a published HTML page", () => {
 	it("carries the policy before its first script, a canonical link and the bar", async () => {
 		const html = await (await get("/@sam/gpu-explainer/")).text();
