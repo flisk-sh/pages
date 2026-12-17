@@ -207,11 +207,12 @@ describe("the gallery", () => {
 		await p.close();
 	});
 
-	it("shows a static preview that links to the gallery page", async () => {
+	it("shows the page's title on its card's cover, with no live preview", async () => {
 		const p = await visit("/@sam/");
 		const card = p.locator('a.card[href="/@sam/report/"]');
-		expect(await card.locator("img").getAttribute("src")).toBe("/demo.jpg");
-		expect(await card.locator("img").getAttribute("loading")).toBe("lazy");
+		expect(await card.locator(".cover i").textContent()).toBe(
+			await card.locator(".meta b").textContent(),
+		);
 		expect(p.frames()).toHaveLength(1);
 		await p.close();
 	});
