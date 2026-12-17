@@ -243,7 +243,7 @@ async function publishAnonymously(path, src, slugArg, wait) {
 		console.log(
 			saved
 				? `\nDry run, nothing sent. A publish would add a version to ${saved.url}`
-				: `\nDry run, nothing sent. Not signed in to GitHub, so a publish would send this Markdown to ${API}\nand the space would go live at ${SITE}@anon/<id>/`,
+				: `\nDry run, nothing sent. ${has("--anon") ? "A" : "Not signed in to GitHub, so a"} publish would send this Markdown to ${API}\nand the space would go live at ${SITE}@anon/<id>/`,
 		);
 		return;
 	}
