@@ -74,6 +74,54 @@ describe("publishing", () => {
 	});
 });
 
+describe("quoted code", () => {
+	it.each([
+		["a fenced block", "```html\n<script src=app.js></script>\n```"],
+		["an unclosed fence", "~~~\n<iframe src=x>"],
+		["inline code", "Put a `<form>` around it, then ``<input type=\"password\">``."],
+	])("lets %s name a tag", (_, markdown) => {
+		expect(checkMarkdown(markdown)).toBe("");
+	});
+
+	it.each([
+		["after a fence has closed", "```\nx\n```\n<script>x</script>"],
+		["between two stray backticks in other paragraphs", "a ` b\n\n<script>x</script>\n\nc ` d"],
+	])("still refuses a tag %s", (_, markdown) => {
+		expect(checkMarkdown(markdown)).not.toBe("");
+	});
+});
+
+describe("changing an anonymous space", () => {
+	const id = "abcdefghjk";
+	const token = "a".repeat(48);
+	/** GitHub with the space's branch holding `held` as its key hash, or no branch. */
+	const withBranch = (held) => {
+		const gh = github();
+		const fetcher = async (url, init) => {
+			if (init.method === "POST") return gh.fetcher(url, init);
+			if (!held) return new Response("{}", { status: 422 });
+			return Response.json({ commit: { message: `Publish @anon/${id}\n\nPages-Edit-Hash: ${held}` } });
+		};
+		return { sent: gh.sent, fetcher };
+	};
+	const del = (gh) => handle(req("DELETE", `/v1/spaces/${id}`, undefined, { authorization: `Bearer ${token}` }), env, gh.fetcher);
+
+	it("refuses a wrong key instead of answering that it is done", async () => {
+		const gh = withBranch("0".repeat(64));
+		expect((await del(gh)).status).toBe(404);
+		expect(gh.sent).toHaveLength(0);
+	});
+
+	it.each([
+		["the right key", async () => sha256(token)],
+		["a space not committed yet", async () => ""],
+	])("dispatches for %s", async (_, held) => {
+		const gh = withBranch(await held());
+		expect((await del(gh)).status).toBe(202);
+		expect(gh.sent).toHaveLength(1);
+	});
+});
+
 describe("a CV request", () => {
 	it("is refused without a GitHub sign-in: one CV per GitHub account", async () => {
 		const gh = github();

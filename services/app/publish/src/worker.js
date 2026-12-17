@@ -57,13 +57,18 @@ export async function sha256(text) {
 	return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// Fenced blocks and inline code are shown as text, never as markup, so a tutorial may quote a <script> tag. This only
+// decides what to refuse early: the renderer's sanitizer is what removes such tags from the page.
+const CODE = /^ {0,3}(`{3,}|~{3,})[^\n]*$[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))|(`+)(?:(?!\n[ \t]*\n)[\s\S])*?\2/gm;
+
 /** What a visitor may publish this way: Markdown only (rendered sanitized, no scripts), within the size cap. */
 export function checkMarkdown(markdown) {
 	if (typeof markdown !== "string" || !markdown.trim()) return "markdown is required";
 	if (new TextEncoder().encode(markdown).length > MAX_MARKDOWN_BYTES)
 		return `markdown is over ${MAX_MARKDOWN_BYTES / 1000} KB`;
-	if (/<\s*(script|iframe|form|object|embed)\b/i.test(markdown)) return "markdown may not contain scripts, frames or forms";
-	if (/<input[^>]+type\s*=\s*["']?password/i.test(markdown)) return "markdown may not contain a password field";
+	const text = markdown.replace(CODE, " ");
+	if (/<\s*(script|iframe|form|object|embed)\b/i.test(text)) return "markdown may not contain scripts, frames or forms";
+	if (/<input[^>]+type\s*=\s*["']?password/i.test(text)) return "markdown may not contain a password field";
 	return "";
 }
 
@@ -143,6 +148,23 @@ async function dispatch(env, payload, fetcher = fetch) {
 		body: JSON.stringify({ event_type: "pages-anon", client_payload: payload }),
 	});
 	return res.status === 204;
+}
+
+/**
+ * Whether the space's branch holds another key's hash. Not knowing (not committed yet, GitHub unreachable) is false:
+ * the workflow compares again before it changes anything.
+ */
+async function wrongKey(env, fetcher, id, hash) {
+	try {
+		const res = await fetcher(`https://api.github.com/repos/${env.PAGES_REPO}/commits/space/anon/${id}`, {
+			headers: { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: "application/vnd.github+json", "user-agent": "pages-publish-worker" },
+		});
+		if (res.status !== 200) return false;
+		const held = /^Pages-Edit-Hash: ([a-f0-9]{64})$/m.exec((await res.json()).commit?.message ?? "")?.[1];
+		return Boolean(held) && held !== hash;
+	} catch {
+		return false;
+	}
 }
 
 const bearer = (request) => (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -503,8 +525,11 @@ export async function handle(request, env, fetcher = fetch) {
 			content = c;
 		}
 		const op = request.method === "PUT" ? "update" : "delete";
-		// The workflow compares this hash with the one on the branch; a wrong key changes nothing.
-		if (!(await dispatch(env, { op, id, hash: await sha256(token), ...content }, fetcher)))
+		// The workflow compares this hash with the one on the branch; a wrong key changes nothing. Asking here too means
+		// the caller hears "no" instead of "done" for a change the workflow will refuse.
+		const hash = await sha256(token);
+		if (await wrongKey(env, fetcher, id, hash)) return json({ error: "unknown space or key" }, 404, headers);
+		if (!(await dispatch(env, { op, id, hash, ...content }, fetcher)))
 			return json({ error: "Could not reach GitHub; try again." }, 502, headers);
 		return json({ id, url: `${env.PAGES_ORIGIN}/@anon/${id}/` }, 202, headers);
 	}
