@@ -57,16 +57,49 @@ export async function sha256(text) {
 	return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-// Fenced blocks and inline code are shown as text, never as markup, so a tutorial may quote a <script> tag. This only
-// decides what to refuse early: the renderer's sanitizer is what removes such tags from the page.
-const CODE = /^ {0,3}(`{3,}|~{3,})[^\n]*$[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))|(`+)(?:(?!\n[ \t]*\n)[\s\S])*?\2/gm;
+/** A paragraph with its inline code taken out: each run of backticks pairs with the next run of the same length. */
+function withoutSpans(paragraph) {
+	const parts = paragraph.split(/(`+)/); // text, run, text, run, …
+	const next = [];
+	const seen = new Map();
+	for (let i = parts.length - 2; i > 0; i -= 2) {
+		next[i] = seen.get(parts[i].length);
+		seen.set(parts[i].length, i);
+	}
+	let out = "";
+	for (let i = 0; i < parts.length; i++) {
+		if (next[i]) {
+			out += " ";
+			i = next[i];
+		} else out += parts[i];
+	}
+	return out;
+}
+
+/**
+ * Markdown without its fenced blocks and inline code: those show as text, never as markup, so a tutorial may quote a
+ * <script> tag. This only decides what to refuse early; the renderer's sanitizer is what removes such tags from the
+ * page. One pass, no backtracking: the text comes from anyone.
+ */
+function withoutCode(markdown) {
+	let fence = "";
+	const prose = [];
+	for (const line of markdown.split("\n")) {
+		const mark = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+		if (fence) {
+			if (mark?.[1].startsWith(fence) && !line.slice(mark[0].length).trim()) fence = "";
+		} else if (mark) fence = mark[1];
+		else prose.push(line);
+	}
+	return prose.join("\n").split(/\n[ \t\r]*\n/).map(withoutSpans).join("\n\n");
+}
 
 /** What a visitor may publish this way: Markdown only (rendered sanitized, no scripts), within the size cap. */
 export function checkMarkdown(markdown) {
 	if (typeof markdown !== "string" || !markdown.trim()) return "markdown is required";
 	if (new TextEncoder().encode(markdown).length > MAX_MARKDOWN_BYTES)
 		return `markdown is over ${MAX_MARKDOWN_BYTES / 1000} KB`;
-	const text = markdown.replace(CODE, " ");
+	const text = withoutCode(markdown);
 	if (/<\s*(script|iframe|form|object|embed)\b/i.test(text)) return "markdown may not contain scripts, frames or forms";
 	if (/<input[^>]+type\s*=\s*["']?password/i.test(text)) return "markdown may not contain a password field";
 	return "";
