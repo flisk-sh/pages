@@ -66,3 +66,6 @@ footer a{color:var(--mut)}
 @media (max-width:900px){.hero{grid-template-columns:1fr}.hero>aside{border-left:0;border-top:1px solid var(--line);padding-top:22px}.layout{grid-template-columns:1fr}.toc{display:none}
 article{padding:20px 16px 40px}.hero>div,.hero>aside,.top,.crumbs,.cta,.sec-h,footer{padding-left:16px;padding-right:16px}.cta{grid-template-columns:1fr}.rgrid{grid-template-columns:1fr}.rgrid a{border-right:0;min-height:0}
 .list a{grid-template-columns:40px 1fr;padding:18px 16px}.list em{display:none}.frame{border:0}.top nav{display:none}.btn{min-width:0}}
+
+/* phones: let grid columns shrink, scroll long commands */
+.hero>*{min-width:0}
