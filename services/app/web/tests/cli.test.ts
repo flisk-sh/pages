@@ -223,6 +223,10 @@ describe("pages publish, end to end", () => {
 					body: await req.text(),
 				});
 				const id = "abcdefghjk";
+				if (path === "/spaces.json") {
+					const versions = 1 + seen.filter((r) => r.method === "PUT").length;
+					return Response.json([{ handle: "anon", slug: id, versions }]);
+				}
 				return Response.json(
 					{
 						id,
@@ -247,6 +251,7 @@ describe("pages publish, end to end", () => {
 				HOME: config,
 				XDG_CONFIG_HOME: config,
 				PAGES_PUBLISH_URL: server.url.href,
+				PAGES_URL: server.url.href,
 			},
 			stdout: "pipe",
 			stderr: "pipe",
@@ -288,6 +293,18 @@ describe("pages publish, end to end", () => {
 		expect(
 			JSON.parse(readFileSync(join(config, "pages", "anon.json"), "utf8")),
 		).toEqual({});
+	});
+
+	// The old link already answers during an update, so only a higher version count means the new one is there.
+	it("--wait on an update waits for the new version, not just for the link", async () => {
+		const file = write(tmp(), "again.md", "# Again\n\nHello.");
+		await cli("publish", file);
+		const r = await cli("publish", file, "--wait");
+		expect(r.out).toContain("Waiting for the new version to be live");
+		expect(r.out).toContain("Live now");
+		expect(seen.at(-1)).toMatchObject({ method: "GET", path: "/spaces.json" });
+		// The other tests share this key store: leave it as it was.
+		await cli("remove", file);
 	});
 
 	it("says HTML needs the GitHub CLI, and sends nothing", async () => {

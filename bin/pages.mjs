@@ -247,6 +247,8 @@ async function publishAnonymously(path, src, slugArg, wait) {
 		);
 		return;
 	}
+	// An update's link already answers with the old version, so waiting means waiting for the version count to grow.
+	const before = saved && wait ? await versionsOf(SITE, "anon", saved.id) : 0;
 	let space;
 	try {
 		space = await publishAnon(API, src.markdown, saved);
@@ -259,8 +261,14 @@ async function publishAnonymously(path, src, slugArg, wait) {
 			? `\n✓ Published a new version of ${space.url}`
 			: `\n✓ Published anonymously (not signed in to GitHub): ${space.url}\nManage or take it down: ${space.manage}\nIts key is kept in ${storePath()}; publish the same path again to add a version.`,
 	);
-	if (wait) await live(space.url);
-	else console.log("It is live in a minute or two; --wait waits until it is.");
+	if (!wait) return console.log("It is live in a minute or two; --wait waits until it is.");
+	if (!saved) return live(space.url);
+	console.log("\nWaiting for the new version to be live…");
+	console.log(
+		(await waitVersion(SITE, "anon", saved.id, before))
+			? `✓ Live now: ${space.url}`
+			: `Not live after five minutes; ${space.url} shows the new version when it is.`,
+	);
 }
 
 /** Waits for the link itself to answer, since the deploy follows the publish by a minute or so. */
