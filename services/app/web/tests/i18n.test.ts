@@ -254,7 +254,7 @@ describe("the Hindi pages", () => {
 		expect(html).toContain("claude plugin install pages@flisk-pages");
 		expect(html).toContain("publish ./my-page to pages");
 		expect(html).toContain("pages.flisk.si");
-		expect(html).toContain("<em>लिंक बना देती है।</em>");
+		expect(html).toContain("<span>एक कमांड उसे लिंक बना देती है।</span>");
 	});
 
 	it("shows a publisher's space exactly as written, never translated", async () => {
@@ -318,14 +318,14 @@ describe("the header language picker", () => {
 			/<details class="lang">[\s\S]*?<\/details>/,
 		)?.[0] ?? "";
 
-	it("sits in the header before the GitHub button, and the footer has no second switcher", async () => {
+	it("sits in the page footer next to the links, and there is no second bar above the content", async () => {
 		const html = await page("/");
-		const header =
-			html.match(/<header class="top">[\s\S]*?<\/header>/)?.[0] ?? "";
-		expect(header).toContain('<details class="lang">');
-		expect(header.indexOf('<details class="lang">')).toBeLessThan(
-			header.indexOf('class="gh"'),
-		);
+		expect(html).not.toContain('<header class="top">');
+		const footer = html.match(/<footer>[\s\S]*?<\/footer>/)?.[0] ?? "";
+		expect(footer).toContain('<details class="lang">');
+		expect(
+			footer.indexOf('<a href="https://github.com/flisk-sh/pages">GitHub</a>'),
+		).toBeLessThan(footer.indexOf('<details class="lang">'));
 		expect(html).not.toContain('class="langs"');
 		expect(html.match(/<details class="lang">/g)).toHaveLength(1);
 	});
@@ -393,20 +393,13 @@ describe("the header language picker", () => {
 		expect(PICK_JS).toContain("d.contains(e.target)");
 	});
 
-	it("stays in the header at every width: the bar cannot wrap and the pill cannot shrink", async () => {
+	it("keeps the pill whole at every width and opens its menu upwards from the footer", async () => {
 		const html = await page("/");
 		const css = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "";
-		// The bar is one row: nav and pill never wrap, and the brand gives up room before the nav does.
-		expect(css).toContain(
-			".top .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;height:64px}",
-		);
-		expect(css).toMatch(/\.top nav\{[^}]*white-space:nowrap;flex-shrink:0\}/);
 		expect(css).toMatch(
 			/\.lang summary\{[^}]*white-space:nowrap;flex-shrink:0\}/,
 		);
-		expect(css).toMatch(/\.brand\{[^}]*flex-shrink:1;overflow:hidden\}/);
-		expect(css).toMatch(/\.brand span\{[^}]*text-overflow:ellipsis\}/);
-		// The old phone rule that hid the ".flisk.si" suffix is gone.
+		expect(css).toMatch(/\.lang-menu\{[^}]*bottom:calc\(100% \+ 8px\)/);
 		expect(css).not.toContain(".brand span{display:none}");
 	});
 });

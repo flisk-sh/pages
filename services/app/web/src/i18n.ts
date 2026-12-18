@@ -78,37 +78,35 @@ export interface Copy {
 	footerHtml: (repo: string) => string;
 	madeByHtml: (author: string, faq: string, json: string) => string;
 	// Home
-	pillTag: string;
-	pillText: string;
 	heroHtml: string;
 	ledeHtml: (host: string) => string;
 	ctaInstall: string;
 	ctaSpaces: string;
-	facts: [string, string, string];
 	termLabel: string;
 	termChecked: string;
 	termDim: string;
 	termPr: string;
 	termLive: string;
-	strip: [string, string][];
-	showEyebrow: (name: string) => string;
 	showTitle: string;
+	/** The heading of the list of newest spaces. */
+	showNewest: string;
+	/** The label of a link that opens a space from its picture. */
+	openLabel: (title: string) => string;
+	/** The one quiet line of proof under the first screen. */
+	proofCount: (n: number) => string;
+	proofOpen: string;
+	proofPrivacy: string;
 	showSub: string;
 	showJson: string;
-	howEyebrow: string;
 	howTitle: string;
 	howSub: string;
 	steps: [string, (host: string) => string][];
-	watchEyebrow: string;
-	watchTitle: string;
 	watchSub: string;
 	videoLabel: (host: string) => string;
 	videoTrackLabel: string;
-	whyEyebrow: (name: string) => string;
 	whyTitle: string;
 	whySub: string;
 	why: [string, string][];
-	installEyebrow: string;
 	installTitle: string;
 	installHtml: (repo: string) => string;
 	// Spaces and handles
@@ -167,36 +165,27 @@ const en: Copy = {
 	footerHtml: (repo) =>
 		`Every space is public, free and a git branch in ${repo}. No keys, no database, no cookies.`,
 	madeByHtml: (author, faq, json) => `Made by ${author} · ${faq} · ${json}`,
-	pillTag: "Free",
-	pillText: "No keys, no database, no account for readers",
-	heroHtml: "Your agent builds a page. One command makes it <em>a link.</em>",
+	heroHtml:
+		"<span>Your agent builds a page.</span> <span>One command makes it a link.</span>",
 	ledeHtml: (host) =>
-		`Dashboards, explainers, comparisons, app mockups: whatever your agent made, publish it to <strong>${host}/@you/name</strong> in about a minute. Every space is a git branch; every version is a commit.`,
+		`Publish what your agent builds to <strong>${host}/@you/name</strong> in about a minute. Every space is a git branch, every version a commit.`,
 	ctaInstall: "Install for Claude Code",
 	ctaSpaces: "See live spaces →",
-	facts: [
-		"Open source",
-		"Interactive HTML or Markdown",
-		"Versions you can diff",
-	],
 	termLabel: "Publishing from Claude Code",
 	termChecked: "checked every file",
 	termDim: "· nothing runs",
 	termPr: "pull request opened and merged",
 	termLive: "live at",
-	strip: [
-		["One branch per space", "space/you/name, in a public repo"],
-		["A check you can read", "One file decides what may publish"],
-		["Nothing to sign up for", "Your GitHub, your fork, your PR"],
-		["No cookies", "Visits are counted without them. No ads"],
-	],
-	showEyebrow: (name) => `Made with ${name}`,
 	showTitle: "Real pages, live right now",
+	showNewest: "Newest",
+	openLabel: (title) => `Open ${title}`,
+	proofCount: (n) => `${n} pages published`,
+	proofOpen: "Open source",
+	proofPrivacy: "No cookies, no account for readers",
 	showSub:
 		"Each one was built by an agent and published with one command. Click any to open it.",
 	showJson: "All spaces as JSON",
-	howEyebrow: "How it works",
-	howTitle: "From a folder to a link in three steps",
+	howTitle: "From a folder to a link",
 	howSub:
 		"No build step, no hosting account, no API key. The whole pipeline is GitHub Pages and a pull request.",
 	steps: [
@@ -216,14 +205,11 @@ const en: Copy = {
 				`The space lands on its own branch and goes live at <code>${host}/@you/name</code>. Publish again for a new version.`,
 		],
 	],
-	watchEyebrow: "Watch",
-	watchTitle: "The whole thing in 60 seconds",
 	watchSub:
 		"An agent builds a GPU explainer, publishes it, and the link works.",
 	videoLabel: (host) =>
 		`One-minute demo: an agent builds a page and publishes it to ${host}`,
 	videoTrackLabel: "English",
-	whyEyebrow: (name) => `Why ${name}`,
 	whyTitle: "Made for what agents build",
 	whySub:
 		"Not another hosting dashboard. A shared shelf for interactive pages, kept in git.",
@@ -245,7 +231,6 @@ const en: Copy = {
 			'Open an issue titled "Remove @you/name" and the branch is gone in a minute.',
 		],
 	],
-	installEyebrow: "Get started",
 	installTitle: "Publish your first page",
 	installHtml: (repo) =>
 		`Two commands in your terminal, then ask your agent. Needs the GitHub CLI signed in. No agent? <a href="${repo}#publish">Use the CLI</a>.`,
@@ -306,32 +291,27 @@ const hi: Copy = {
 		`हर स्पेस सार्वजनिक, मुफ़्त और ${repo} में एक git ब्रांच है। कोई कुंजी नहीं, कोई डेटाबेस नहीं, कोई कुकी नहीं।`,
 	madeByHtml: (author, faq, json) =>
 		`${author} द्वारा बनाया गया · ${faq} · ${json}`,
-	pillTag: "मुफ़्त",
-	pillText: "कोई कुंजी नहीं, कोई डेटाबेस नहीं, पाठकों के लिए कोई खाता नहीं",
-	heroHtml: "आपका एजेंट पेज बनाता है। एक कमांड उसे <em>लिंक बना देती है।</em>",
+	heroHtml:
+		"<span>आपका एजेंट पेज बनाता है।</span> <span>एक कमांड उसे लिंक बना देती है।</span>",
 	ledeHtml: (host) =>
-		`डैशबोर्ड, एक्सप्लेनर, तुलनाएँ, ऐप मॉकअप: आपके एजेंट ने जो भी बनाया हो, उसे लगभग एक मिनट में <strong>${host}/@you/name</strong> पर प्रकाशित करें। हर स्पेस एक git ब्रांच है; हर वर्ज़न एक कमिट।`,
+		`आपके एजेंट ने जो बनाया है, उसे लगभग एक मिनट में <strong>${host}/@you/name</strong> पर प्रकाशित करें। हर स्पेस एक git ब्रांच है, हर वर्ज़न एक कमिट।`,
 	ctaInstall: "Claude Code के लिए इंस्टॉल करें",
 	ctaSpaces: "लाइव स्पेस देखें →",
-	facts: ["ओपन सोर्स", "इंटरैक्टिव HTML या Markdown", "ऐसे वर्ज़न जिनका अंतर आप देख सकें"],
 	termLabel: "Claude Code से प्रकाशित करना",
 	termChecked: "हर फ़ाइल जाँची गई",
 	termDim: "· कुछ भी चलता नहीं",
 	termPr: "पुल रिक्वेस्ट खुली और मर्ज हुई",
 	termLive: "लाइव है:",
-	strip: [
-		["हर स्पेस की एक ब्रांच", "space/you/name, एक सार्वजनिक रिपॉज़िटरी में"],
-		["पढ़ी जा सकने वाली जाँच", "एक ही फ़ाइल तय करती है कि क्या प्रकाशित हो सकता है"],
-		["साइन अप की ज़रूरत नहीं", "आपका GitHub, आपका फ़ोर्क, आपका PR"],
-		["कोई कुकी नहीं", "विज़िट बिना कुकी के गिनी जाती हैं। कोई विज्ञापन नहीं"],
-	],
-	showEyebrow: (name) => `${name} से बने`,
 	showTitle: "असली पेज, अभी लाइव",
+	showNewest: "नए",
+	openLabel: (title) => `${title} खोलें`,
+	proofCount: (n) => `${n} पेज प्रकाशित`,
+	proofOpen: "ओपन सोर्स",
+	proofPrivacy: "कोई कुकी नहीं, पाठकों के लिए कोई खाता नहीं",
 	showSub:
 		"हर एक को किसी एजेंट ने बनाया और एक कमांड से प्रकाशित किया। खोलने के लिए किसी पर भी क्लिक करें।",
 	showJson: "सभी स्पेस JSON में",
-	howEyebrow: "यह कैसे काम करता है",
-	howTitle: "एक फ़ोल्डर से लिंक तक, तीन कदमों में",
+	howTitle: "एक फ़ोल्डर से लिंक तक",
 	howSub:
 		"न कोई बिल्ड स्टेप, न होस्टिंग खाता, न API कुंजी। पूरी प्रक्रिया बस GitHub Pages और एक पुल रिक्वेस्ट है।",
 	steps: [
@@ -351,13 +331,10 @@ const hi: Copy = {
 				`स्पेस अपनी ब्रांच पर पहुँचता है और <code>${host}/@you/name</code> पर लाइव हो जाता है। नया वर्ज़न बनाने के लिए दोबारा प्रकाशित करें।`,
 		],
 	],
-	watchEyebrow: "देखें",
-	watchTitle: "पूरी प्रक्रिया 60 सेकंड में",
 	watchSub: "एक एजेंट GPU एक्सप्लेनर बनाता है, उसे प्रकाशित करता है, और लिंक चल पड़ता है।",
 	videoLabel: (host) =>
 		`एक मिनट का डेमो: एक एजेंट पेज बनाता है और उसे ${host} पर प्रकाशित करता है`,
 	videoTrackLabel: "English",
-	whyEyebrow: (name) => `${name} क्यों`,
 	whyTitle: "एजेंट जो बनाते हैं, उसके लिए बना",
 	whySub:
 		"एक और होस्टिंग डैशबोर्ड नहीं। इंटरैक्टिव पेजों के लिए एक साझा शेल्फ़, जो git में रखी है।",
@@ -379,7 +356,6 @@ const hi: Copy = {
 			'"Remove @you/name" शीर्षक से एक issue खोलें और ब्रांच एक मिनट में हट जाती है।',
 		],
 	],
-	installEyebrow: "शुरू करें",
 	installTitle: "अपना पहला पेज प्रकाशित करें",
 	installHtml: (repo) =>
 		`टर्मिनल में दो कमांड, फिर अपने एजेंट से कहें। GitHub CLI में साइन इन होना ज़रूरी है। एजेंट नहीं है? <a href="${repo}#publish">CLI इस्तेमाल करें</a>।`,

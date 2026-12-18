@@ -13,6 +13,7 @@ import {
 	handlePage,
 	homePage,
 	notFoundPage,
+	SHOT_FILES,
 	sharePage,
 	spacesJson,
 } from "./pages";
@@ -331,8 +332,8 @@ export function createApp(options: AppOptions = {}) {
 			}),
 		);
 
-	// The demo video, its poster and captions, from static/
-	for (const name of Object.values(DEMO))
+	// The demo video, its poster and captions, and the screenshots of real spaces on the home page, from static/
+	for (const name of [...Object.values(DEMO), ...SHOT_FILES])
 		app.get(`/${name}`, (c) => {
 			const file = join(STATIC, name);
 			if (!existsSync(file)) return c.html(notFoundPage(baseOf(c)), 404);

@@ -10,7 +10,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { createApp, SHARE_JS_PATH } from "../src/app";
 import { validId } from "../src/check.mjs";
 import { LANGS, langPath } from "../src/i18n";
-import { DEMO } from "../src/pages";
+import { DEMO, SHOT_FILES } from "../src/pages";
 import { ICONS } from "../src/seo";
 import { SITE } from "../src/site";
 import { originOf, readSpaces, type SpaceGit, spacePath } from "../src/spaces";
@@ -123,7 +123,9 @@ export async function build(meta: Record<string, SpaceGit>) {
 		["/site.webmanifest", "site.webmanifest"],
 		["/.well-known/security.txt", ".well-known/security.txt"],
 		...Object.values(ICONS).map((n): [string, string] => [`/${n}`, n]),
-		...[DEMO.poster, DEMO.captions].map((n): [string, string] => [`/${n}`, n]),
+		...[DEMO.poster, DEMO.captions, ...SHOT_FILES].map(
+			(n): [string, string] => [`/${n}`, n],
+		),
 	];
 	for (const [path, file] of site) await write(path, file);
 	for (const handle of new Set(
