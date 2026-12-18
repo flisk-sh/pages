@@ -320,7 +320,7 @@ async function ownSpace(request, env, fetcher, headers, url) {
 		if (problem || !c.cv) return json({ error: problem || "send a cv" }, 400, headers);
 		content = c;
 	}
-	const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+	const ip = clientIp(request);
 	if (await overLimit(env, url.origin, ip)) return json({ error: "Too many changes from here; try again in an hour." }, 429, headers);
 	const op = request.method === "PUT" ? "save" : "remove";
 	if (!(await dispatch(env, { op, owner: login, ...content }, fetcher)))
@@ -488,6 +488,18 @@ async function ciPublish(request, env, fetcher, headers, url) {
 
 export const ROBOTS = "User-agent: *\nDisallow: /\n";
 
+/**
+ * Who is asking, for the per-address limits. Cloudflare's edge puts the address in cf-connecting-ip on every request
+ * from the internet and replaces one a caller sends. A call from another Worker in this account, through a service
+ * binding, has none, so only such a call can name the person it acts for (the Pages MCP does). An outside caller who
+ * sends x-pages-client-ip still has cf-connecting-ip, which wins.
+ */
+export function clientIp(request) {
+	const edge = request.headers.get("cf-connecting-ip");
+	if (edge) return edge;
+	return request.headers.get("x-pages-client-ip")?.slice(0, 64) || "unknown";
+}
+
 export async function handle(request, env, fetcher = fetch) {
 	const url = new URL(request.url);
 	const origin = url.origin;
@@ -523,7 +535,7 @@ export async function handle(request, env, fetcher = fetch) {
 	const ciSpace = url.pathname.match(/^\/v1\/ci\/spaces\/([^/]+)$/);
 	if (request.method === "DELETE" && ciSpace) return ciRemove(request, env, fetcher, headers, url, ciSpace[1]);
 
-	const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+	const ip = clientIp(request);
 	if (request.method === "POST" && url.pathname === "/v1/spaces") {
 		const body = await readJson(request);
 		// One CV per GitHub account: a developer CV is only published under a sign-in (PUT /v1/me/space), so nobody can

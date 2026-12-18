@@ -19,14 +19,17 @@ test("initialize names the server and offers tools only", async () => {
   assert.deepEqual(body.result.capabilities, { tools: {}, prompts: {} });
 });
 
-test("both tools are read-only, titled, and publish nothing", async () => {
+test("the two checking tools are read-only and publish nothing; the three writing tools say so", async () => {
   const body = await (await post({ jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
-  assert.deepEqual(body.result.tools.map((t) => t.name), ["check_page", "how_to_put_page_online"]);
+  assert.deepEqual(body.result.tools.map((t) => t.name), ["check_page", "how_to_put_page_online", "publish_page", "update_page", "remove_page"]);
   for (const t of TOOLS) {
-    assert.equal(t.annotations.readOnlyHint, true, t.name);
-    assert.equal(t.annotations.openWorldHint, false, t.name);
     assert.ok(t.annotations.title, t.name);
+    const writes = ["publish_page", "update_page", "remove_page"].includes(t.name);
+    assert.equal(t.annotations.readOnlyHint ?? false, !writes, t.name);
+    assert.equal(t.annotations.openWorldHint, writes, t.name);
   }
+  assert.equal(TOOLS.find((t) => t.name === "remove_page").annotations.destructiveHint, true);
+  assert.equal(TOOLS.find((t) => t.name === "publish_page").annotations.destructiveHint, false);
   assert.equal(text(await call("how_to_put_page_online", {})).published_by_this_tool, false);
   assert.match(text(await call("how_to_put_page_online", {})).only_certain_people.command, /pages share page\.html/);
 });
@@ -115,4 +118,115 @@ test("prompts/list offers put_my_page_online and prompts/get fills it", async ()
   const got = await (await post({ jsonrpc: "2.0", id: 10, method: "prompts/get", params: { name: "put_my_page_online" } })).json();
   assert.match(got.result.messages[0].content.text, /check_page/);
   assert.match(got.result.messages[0].content.text, /how_to_put_page_online/);
+});
+
+// ---- publish_page, update_page, remove_page: the publish service is a fake that records what it is sent.
+const KEY = "a".repeat(48);
+const ID = "abcde12345";
+function publishService(status = 202, answer) {
+  const sent = [];
+  const PUBLISH = {
+    async fetch(req) {
+      sent.push({ method: req.method, path: new URL(req.url).pathname, auth: req.headers.get("authorization"), ip: req.headers.get("x-pages-client-ip"), body: req.method === "DELETE" ? null : await req.json() });
+      return new Response(JSON.stringify(answer ?? { id: ID, url: `https://pages.flisk.si/@anon/${ID}/`, token: KEY, manage: `https://publish.flisk.si/manage/${ID}#${KEY}`, live_in_seconds: 120 }), { status });
+    },
+  };
+  return { sent, e: { PUBLISH } };
+}
+const callWith = async (e, name, args, ip) => (await (await worker.fetch(rpcReq({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, ip), e, { waitUntil() {} })).json());
+
+test("publish_page sends the Markdown to the publish service as source mcp and hands back the link and the key", async () => {
+  const { sent, e } = publishService();
+  const r = await callWith(e, "publish_page", { markdown: "# Hello\n\nA page." }, "7.7.7.7");
+  const out = text(r);
+  assert.equal(out.published, true);
+  assert.equal(out.url, `https://pages.flisk.si/@anon/${ID}/`);
+  assert.equal(out.keep_this.key, KEY);
+  assert.match(out.keep_this.manage_link, /\/manage\//);
+  assert.ok(out.next_steps.length >= 3);
+  assert.equal(sent.length, 1);
+  assert.deepEqual([sent[0].method, sent[0].path], ["POST", "/v1/spaces"]);
+  assert.deepEqual(sent[0].body, { markdown: "# Hello\n\nA page.", source: "mcp" });
+  assert.equal(sent[0].ip, "7.7.7.7", "the publish service counts the person, not this Worker");
+});
+
+test("publish_page refuses HTML, an empty page and a page over 40 KB before calling anything", async () => {
+  const { sent, e } = publishService();
+  for (const markdown of ["", "   ", "<!doctype html><p>x</p>", "  <html><body>x</body></html>", "x".repeat(40_001)]) {
+    const r = await callWith(e, "publish_page", { markdown });
+    assert.equal(r.result.isError, true);
+  }
+  assert.equal((await callWith(e, "publish_page", { markdown: "<!doctype html>" })).result.content[0].text.includes("html_needs_github"), true);
+  assert.equal(sent.length, 0);
+});
+
+test("a refusal from the publish service becomes a plain tool error with the reason", async () => {
+  const bad = await callWith(publishService(400, { error: "Markdown with a <script> is not published." }).e, "publish_page", { markdown: "# x" });
+  assert.equal(bad.result.isError, true);
+  assert.equal(text(bad).error, "not_publishable");
+  assert.match(text(bad).what, /script/);
+  const slow = await callWith(publishService(429, { error: "Too many" }).e, "publish_page", { markdown: "# x" });
+  assert.equal(text(slow).error, "rate_limited");
+  const down = await callWith(publishService(502, { error: "Could not reach GitHub" }).e, "publish_page", { markdown: "# x" });
+  assert.equal(text(down).error, "could_not_publish");
+  const none = await callWith({ PUBLISH: { async fetch() { throw new Error("boom"); } } }, "publish_page", { markdown: "# x" });
+  assert.equal(none.result.isError, true);
+});
+
+test("update_page takes the address or the id, and the key bare or inside the manage link", async () => {
+  const { sent, e } = publishService(202, { id: ID, url: `https://pages.flisk.si/@anon/${ID}/` });
+  for (const [page, key] of [[`https://pages.flisk.si/@anon/${ID}/`, KEY], [ID, `https://publish.flisk.si/manage/${ID}#${KEY}`]]) {
+    const out = text(await callWith(e, "update_page", { page, key, markdown: "# v2" }));
+    assert.equal(out.updated, true);
+    assert.equal(out.url, `https://pages.flisk.si/@anon/${ID}/`);
+  }
+  assert.equal(sent.length, 2);
+  for (const s of sent) assert.deepEqual([s.method, s.path, s.auth, s.body.source], ["PUT", `/v1/spaces/${ID}`, `Bearer ${KEY}`, "mcp"]);
+});
+
+test("update_page and remove_page with a wrong key hear that the page or key is unknown, and a bad address or key never reaches the service", async () => {
+  const { sent, e } = publishService(404, { error: "unknown space or key" });
+  assert.equal(text(await callWith(e, "update_page", { page: ID, key: KEY, markdown: "# x" })).error, "unknown_page_or_key");
+  assert.equal(text(await callWith(e, "remove_page", { page: ID, key: KEY })).error, "unknown_page_or_key");
+  assert.equal(sent.length, 2);
+  const before = sent.length;
+  for (const args of [{ page: "nope", key: KEY }, { page: ID, key: "short" }, { page: "https://pages.flisk.si/@odykyi/cv/", key: KEY }, {}]) {
+    assert.equal((await callWith(e, "remove_page", args)).result.isError, true);
+  }
+  assert.equal((await callWith(e, "update_page", { page: ID, key: "x", markdown: "# x" })).result.isError, true);
+  assert.equal(sent.length, before);
+});
+
+test("remove_page sends DELETE with the key", async () => {
+  const { sent, e } = publishService(202, { id: ID, url: `https://pages.flisk.si/@anon/${ID}/` });
+  const out = text(await callWith(e, "remove_page", { page: `https://pages.flisk.si/@anon/${ID}/`, key: KEY }));
+  assert.equal(out.removed, true);
+  assert.deepEqual([sent[0].method, sent[0].path, sent[0].auth], ["DELETE", `/v1/spaces/${ID}`, `Bearer ${KEY}`]);
+});
+
+test("a caller over the hourly write cap is refused before the publish service, another address is fine", withCache(async () => {
+  const { sent, e } = publishService();
+  e.MAX_WRITES_PER_IP_HOUR = "2";
+  assert.equal(text(await callWith(e, "publish_page", { markdown: "# 1" }, "3.3.3.3")).published, true);
+  assert.equal(text(await callWith(e, "publish_page", { markdown: "# 2" }, "3.3.3.3")).published, true);
+  const over = await callWith(e, "publish_page", { markdown: "# 3" }, "3.3.3.3");
+  assert.equal(over.result.isError, true);
+  assert.equal(text(over).error, "rate_limited");
+  assert.equal(sent.length, 2);
+  assert.equal(text(await callWith(e, "publish_page", { markdown: "# 4" }, "4.4.4.4")).published, true);
+  // Checking a page is not counted as a write.
+  assert.equal(text(await callWith(e, "check_page", { content: page("<p>x</p>") }, "3.3.3.3")).ready, true);
+}));
+
+test("how_to_put_page_online points to publish_page for a Markdown page", async () => {
+  assert.match(text(await call("how_to_put_page_online", {})).without_a_terminal.tool, /publish_page/);
+});
+
+test("the server card and the home text say that the server publishes", async () => {
+  const card = await (await worker.fetch(new Request("https://pages.flisk.si/.well-known/mcp-server-card.json"), {}, { waitUntil() {} })).json();
+  assert.equal(card.version, "1.1.0");
+  const home = await (await worker.fetch(new Request("https://pages.flisk.si/"), {}, { waitUntil() {} })).text();
+  assert.doesNotMatch(home, /read-only/i);
+  assert.doesNotMatch(home, /nothing is stored or published by this server/i);
+  assert.match(home, /publish_page/);
 });

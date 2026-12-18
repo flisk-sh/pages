@@ -1,5 +1,6 @@
-// Pages MCP: a remote, read-only, keyless MCP server at https://pages.flisk.si/mcp for the Claude directory.
-// Paste a page, get the publish check's verdict. No storage, no model, nothing is published from here.
+// Pages MCP: a remote, keyless MCP server at https://pages.flisk.si/mcp for the Claude directory.
+// Check a page, and put a Markdown page online from the chat (no account). No storage, no model: a page goes to the
+// publish service (publish.flisk.si) and this server keeps nothing.
 import { APPLE_TOUCH_PNG_BASE64, FAVICON_ICO_BASE64, ICON_512_PNG_BASE64, ICON_SVG } from "./icons.js";
 import { MAX_BODY_BYTES, overLimit } from "./limits.js";
 import { pagesMcpRoute } from "./mcp.js";
@@ -13,11 +14,11 @@ const PAGE = `Pages MCP
 
 Check your web page, then put it online as a free public link on pages.flisk.si.
 
-MCP server (Streamable HTTP, no key, read-only): https://pages.flisk.si/mcp
-Tools: check_page, how_to_put_page_online
+MCP server (Streamable HTTP, no key): https://pages.flisk.si/mcp
+Tools: check_page, how_to_put_page_online, publish_page, update_page, remove_page
 Put a page online: npx -y @flisk-sh/pages publish page.html --wait
 Source: https://github.com/flisk-sh/pages/tree/main/workers/pages-mcp
-Privacy: nothing is stored or published by this server, no account, no key.
+Privacy: this server stores nothing. check_page and how_to_put_page_online publish nothing. publish_page, update_page and remove_page send the Markdown you give them to publish.flisk.si, which puts it online for anyone to read. No account.
 `;
 
 // The one place the host is written for the MCP Server Card.
@@ -28,8 +29,8 @@ const SERVER_CARD = JSON.stringify(
     $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
     name: "si.flisk/pages",
     title: "Pages MCP",
-    description: "Check a web page before it goes online, and get the steps to put it online at a public link.",
-    version: "1.0.0",
+    description: "Check a web page before it goes online, put a Markdown page online at a public link from the chat, or get the steps for an HTML page.",
+    version: "1.1.0",
     websiteUrl: `${HOST}/`,
     remotes: [{ type: "streamable-http", url: `${HOST}/mcp` }],
   },
@@ -58,7 +59,7 @@ const app = {
         if (limited) return json({ error: "rate_limited", hint: "Too many requests from this address. Try again later." }, 429, { "retry-after": String(retryAfter) });
         if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return json({ error: "too_large", hint: `Keep the request under ${MAX_BODY_BYTES} bytes.` }, 413);
       }
-      return pagesMcpRoute(request, json);
+      return pagesMcpRoute(request, json, env);
     }
     if (CARD_PATHS.has(pathname) && (request.method === "GET" || request.method === "HEAD")) {
       return new Response(request.method === "HEAD" ? null : SERVER_CARD, {

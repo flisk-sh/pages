@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { ROBOTS, checkMarkdown, handle, MAX_MARKDOWN_BYTES, newId, newToken, readSession, safeReturn, sha256, signSession } from "../src/worker.js";
+import { ROBOTS, checkMarkdown, clientIp, handle, MAX_MARKDOWN_BYTES, newId, newToken, readSession, safeReturn, sha256, signSession } from "../src/worker.js";
 
 const env = {
 	PAGES_REPO: "flisk-sh/pages",
@@ -310,5 +310,35 @@ describe("crawlers", () => {
 		expect(res.status).toBe(200);
 		expect(await res.text()).toBe(ROBOTS);
 		expect(ROBOTS).toContain("Disallow: /\n");
+	});
+});
+
+describe("who is asking", () => {
+	const asked = (headers) => clientIp(new Request("https://publish.test/v1/spaces", { headers }));
+	it("takes the address Cloudflare saw, whatever else the caller sends", () => {
+		expect(asked({ "cf-connecting-ip": "1.2.3.4" })).toBe("1.2.3.4");
+		expect(asked({ "cf-connecting-ip": "1.2.3.4", "x-pages-client-ip": "9.9.9.9" })).toBe("1.2.3.4");
+	});
+	it("takes the address a Worker names when the call is internal and has none", () => {
+		expect(asked({ "x-pages-client-ip": "9.9.9.9" })).toBe("9.9.9.9");
+		expect(asked({ "x-pages-client-ip": "x".repeat(200) })).toHaveLength(64);
+	});
+	it("is unknown with neither", () => expect(asked({})).toBe("unknown"));
+
+	it("counts each person behind the MCP on their own, not all of them as one caller", async () => {
+		const store = new Map();
+		const saved = globalThis.caches;
+		globalThis.caches = {
+			default: { async match(r) { const v = store.get(r.url); return v === undefined ? undefined : new Response(v); }, async put(r, res) { store.set(r.url, await res.text()); } },
+		};
+		try {
+			const e = { ...env, MAX_PER_IP_HOUR: "1" };
+			const publish = (who) => handle(req("POST", "/v1/spaces", { markdown: "# Hi", source: "mcp" }, { "x-pages-client-ip": who }), e, github().fetcher);
+			expect((await publish("5.5.5.5")).status).toBe(202);
+			expect((await publish("5.5.5.5")).status).toBe(429);
+			expect((await publish("6.6.6.6")).status).toBe(202);
+		} finally {
+			globalThis.caches = saved;
+		}
 	});
 });
