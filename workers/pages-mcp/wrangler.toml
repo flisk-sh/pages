@@ -4,7 +4,9 @@ compatibility_date = "2026-10-01"
 # check.mjs imports node:fs and node:path (the folder check); the remote check only calls checkText, which uses neither.
 compatibility_flags = ["nodejs_compat"]
 
-# Needs no KV, no database and no secrets.
+# Needs no KV, no database and no secrets. publish_page, update_page and remove_page call the publish service
+# (services/app/publish, the Worker pages-publish) through the service binding below: an internal call, which is
+# also how that service learns whose address to count (see clientIp there). Deploy pages-publish first.
 # The MCP server lives at pages.flisk.si/mcp, like citable.flisk.si/mcp and readme.flisk.si/mcp. The routes cover /mcp
 # and /api/* only: the latter answers unknown API paths with JSON instead of the static site's HTML 404 page. Every
 # other path on pages.flisk.si stays the static site (GitHub Pages). It needs the pages.flisk.si DNS record
@@ -18,7 +20,13 @@ routes = [
   { pattern = "pages.flisk.si/.well-known/mcp/server-card.json", zone_name = "flisk.si" },
 ]
 
+[[services]]
+binding = "PUBLISH"
+service = "pages-publish"
+
 [vars]
 # Per caller IP, counted in the Cache API (approximate per data center), like the demo worker. See src/limits.js.
 MAX_CALLS_PER_IP_MINUTE = "30"
 MAX_CALLS_PER_IP_HOUR = "300"
+# Pages a caller may publish, update or remove per hour, counted like the call caps above.
+MAX_WRITES_PER_IP_HOUR = "10"

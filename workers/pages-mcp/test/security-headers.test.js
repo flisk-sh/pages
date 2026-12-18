@@ -31,7 +31,7 @@ test("pages, health, 404 and MCP responses all carry the baseline headers", asyn
   );
   check(mcp);
   assert.equal(mcp.headers.get("access-control-allow-origin"), "*");
-  assert.equal((await mcp.json()).result.tools.length, 2);
+  assert.equal((await mcp.json()).result.tools.length, 5);
 });
 
 test("existing headers are kept, not duplicated, and a CSP gains frame-ancestors", () => {

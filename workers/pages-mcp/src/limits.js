@@ -41,3 +41,13 @@ export async function overLimit(request, env = {}) {
   await bump(origin, hKey, h + 1);
   return { limited: false };
 }
+
+/** Counts a call that publishes, updates or removes a page, apart from the call cap above: { limited, retryAfter }. */
+export async function overWriteLimit(request, env = {}) {
+  const origin = new URL(request.url).origin;
+  const key = `w-${hour()}-${clientIp(request)}`;
+  const n = await counted(origin, key);
+  if (n >= Number(env.MAX_WRITES_PER_IP_HOUR ?? 10)) return { limited: true, retryAfter: 3600 };
+  await bump(origin, key, n + 1);
+  return { limited: false };
+}
