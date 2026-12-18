@@ -52,9 +52,9 @@ describe("the home page", () => {
 			expect(html).toContain(`href="/@${x.handle}/${x.slug}/"`);
 			expect(html).toContain(`/${x.file}`);
 		}
-		expect(html).toContain('class="win"');
+		expect(html).toContain('class="win mac"');
 		expect(html).toContain("publish ./devex-radar to pages");
-		expect(html.match(/class="shot"/g)).toHaveLength(SHOTS.length - 1);
+		expect(html.match(/class="tile"/g)).toHaveLength(SHOTS.length - 1);
 	});
 
 	it("ships every screenshot it points at, small enough to load fast", () => {
@@ -76,7 +76,7 @@ describe("the home page", () => {
 
 	it("still works when the pictured spaces are not in the build", () => {
 		const html = home([space("sam", "notes", "Notes")]);
-		expect(html).toContain('class="win"');
+		expect(html).toContain('class="win mac"');
 		expect(html).toContain("publish ./my-page to pages");
 		expect(html).toContain("@you/name");
 		expect(html).toContain('href="/@sam/notes/"');
