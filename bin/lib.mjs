@@ -138,7 +138,7 @@ export async function removeAnon(api, saved, fetcher = fetch) {
 
 /** The files of a staged space as [{path, base64}], what POST /v1/ci/spaces takes. */
 export function readFolder(dir, at = dir, out = []) {
-	for (const name of readdirSync(at).sort()) {
+	for (const name of readdirSync(at).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
 		const path = join(at, name);
 		if (statSync(path).isDirectory()) readFolder(dir, path, out);
 		else out.push({ path: path.slice(dir.length + 1).split("\\").join("/"), base64: readFileSync(path).toString("base64") });

@@ -51,7 +51,7 @@ export const subPages = (s: { dir: string; kind: string }): string[] => {
 				existsSync(join(s.dir, e.name, "index.html")),
 		)
 		.map((e) => `${e.name}/`)
-		.sort()
+		.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 		.slice(0, 100);
 };
 
@@ -146,9 +146,9 @@ export function readSpaces(
 ): Space[] {
 	if (!existsSync(root)) return [];
 	const out: Space[] = [];
-	for (const handle of readdirSync(root).sort())
+	for (const handle of readdirSync(root).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)))
 		for (const slug of existsSync(join(root, handle)) && !handle.includes(".")
-			? readdirSync(join(root, handle)).sort()
+			? readdirSync(join(root, handle)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 			: []) {
 			const dir = join(root, handle, slug);
 			if (!validId(handle, slug)) continue;
