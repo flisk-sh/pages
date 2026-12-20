@@ -3,7 +3,7 @@
 // the folders the build gathered from their branches.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { extname, join, normalize } from "node:path";
+import { extname, isAbsolute, join, relative, resolve } from "node:path";
 import { Hono } from "hono";
 import { ASSETS } from "./assets.generated";
 import { LANGS, type Lang, langPath } from "./i18n";
@@ -261,7 +261,12 @@ export function createApp(options: AppOptions = {}) {
 		);
 	});
 	// A publisher's spaces, and the spaces themselves
-	app.get("/:at{@[a-z0-9-]+}", (c) => c.redirect(`${c.req.path}/`, 301));
+	app.get("/:at{@[a-z0-9-]+}", (c) => {
+		const handle = c.req.param("at").slice(1);
+		return /^[a-z0-9-]+$/.test(handle)
+			? c.redirect(`/@${handle}/`, 301)
+			: c.html(notFoundPage(baseOf(c)), 404);
+	});
 	app.get("/:at{@[a-z0-9-]+}/", (c) => {
 		const list = handles.get(c.req.param("at").slice(1));
 		return list
@@ -277,14 +282,17 @@ export function createApp(options: AppOptions = {}) {
 		let rel =
 			decodeURIComponent(c.req.path.slice(prefix.length)) || "index.html";
 		if (rel.endsWith("/")) rel += "index.html";
-		const file = normalize(join(s.dir, rel));
+		if (rel.includes("\0")) return c.html(notFoundPage(baseOf(c)), 404);
+		const file = resolve(s.dir, rel);
+		const inside = relative(s.dir, file);
 		const base = baseOf(c);
 		if (rel === "index.html" && s.kind === "md")
 			return c.html(
 				markdownPage(readFileSync(join(s.dir, "index.md"), "utf8"), base, s),
 			);
 		if (
-			!file.startsWith(s.dir) ||
+			inside.startsWith("..") ||
+			isAbsolute(inside) ||
 			!existsSync(file) ||
 			!statSync(file).isFile()
 		)
