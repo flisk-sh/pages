@@ -121,7 +121,7 @@ its own tagged checkout, so the version you pin is the version that runs.
 
 ## Pages plugin and Pages MCP (Claude directory)
 
-For people who just want a link: the Pages plugin (`plugins/put-my-page-online`, listed in the Claude directory as Put My Page Online) and the Pages MCP, a remote MCP server at `https://pages.flisk.si/mcp` (`workers/pages-mcp`, no key, nothing stored). `check_page` runs the same rules as the publish on a pasted page and says what to fix in plain words; `how_to_put_page_online` gives the steps and the one command for an HTML page, which needs your own GitHub login (`npx -y @flisk-sh/pages publish page.html --wait`). A Markdown page can go out from the chat without an account: `publish_page` returns the public link `/@anon/<id>/` and a key, `update_page` publishes a new version with that key, `remove_page` takes it down. They call the publish service (`services/app/publish`) through a service binding, so the per-address publish limits count the person and not the MCP, and each page is marked `Source: mcp` on its branch. Limits: 30 calls per IP per minute and 300 per hour, and 10 publishes, updates or removals per IP per hour (`src/limits.js`, Cache API counters like the demo worker), 256 KB per request, 40 KB per page.
+For people who just want a link: the Pages plugin (`plugins/put-my-page-online`, listed in the Claude directory as Put My Page Online) and the Pages MCP, a remote MCP server at `https://pages.flisk.si/mcp` (`workers/pages-mcp`, no key, nothing stored). check_page runs the same rules as the publish on a pasted page and says what to fix in plain words; how_to_put_page_online gives the steps and the one command for an HTML page, which needs your own GitHub login (`npx -y @flisk-sh/pages publish page.html --wait`). A Markdown page can go out from the chat without an account: publish_page returns the public link `/@anon/<id>/` and a key, update_page publishes a new version with that key, remove_page takes it down. They call the publish service (`services/app/publish`) through a service binding, so the per-address publish limits count the person and not the MCP, and each page is marked `Source: mcp` on its branch. Limits: 30 calls per IP per minute and 300 per hour, and 10 publishes, updates or removals per IP per hour (`src/limits.js`, Cache API counters like the demo worker), 256 KB per request, 40 KB per page.
 
 ## How it works
 
@@ -134,7 +134,7 @@ your folder ──PR from your fork──▶ publish.yml ──check──▶ br
 | --- | --- |
 | The rules: hosts, password fields, forms, frames, wallets, sizes | `services/app/web/src/check.mjs` (no dependencies) |
 | The policy and the bar every page gets; Markdown rendering | `services/app/web/src/spaces.ts` |
-| Home, a publisher's page, about, 404, `spaces.json`, sitemap, `llms.txt` | `services/app/web/src/pages.ts`, `src/app.ts`, `src/seo.ts` |
+| Home, a publisher's page, about, 404, `spaces.json`, sitemap, the llms file | `services/app/web/src/pages.ts`, `src/app.ts`, `src/seo.ts` |
 | Branches → `_site/` | `services/app/web/scripts/build.ts` |
 | Pull request → branch, issue → removal | `scripts/publish-pr.ts`, `scripts/remove-issue.ts`, `.github/workflows/` |
 | Publish from GitHub Actions (OIDC, no key): `POST publish.flisk.si/v1/ci/spaces` → `publish-anon.yml` | `services/app/publish/src/worker.js`, `scripts/publish-anon.ts` |
