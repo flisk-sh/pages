@@ -246,12 +246,25 @@ describe("a published Markdown page", () => {
 	});
 });
 
+describe("a space's files", () => {
+	it("never serve a path outside the space", async () => {
+		for (const path of [
+			"/@sam/notes/%2e%2e/%2e%2e/package.json",
+			"/@sam/notes/..%2fgpu-explainer/index.html",
+			"/@sam/notes/%00",
+		])
+			expect((await get(path)).status).toBe(404);
+	});
+});
+
 describe("the site around the spaces", () => {
 	it("a publisher's page lists their spaces", async () => {
 		const html = await (await get("/@sam/")).text();
 		expect(html).toContain('href="/@sam/gpu-explainer/"');
 		expect(html).toContain('href="/@sam/notes/"');
-		expect((await get("/@sam")).status).toBe(301);
+		const bare = await get("/@sam");
+		expect(bare.status).toBe(301);
+		expect(bare.headers.get("location")).toBe("/@sam/");
 		expect((await get("/@nobody/")).status).toBe(404);
 	});
 
