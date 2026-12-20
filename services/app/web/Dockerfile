@@ -5,13 +5,18 @@
 FROM oven/bun:1.4-slim
 
 WORKDIR /app
-COPY package.json bun.lock* ./
-RUN bun install
-COPY . .
+COPY package.json ./
+RUN bun install --ignore-scripts
+COPY biome.json package.json service.json tsconfig.json tsconfig.test.json ./
+COPY brand ./brand
+COPY scripts ./scripts
+COPY src ./src
+COPY static ./static
 
 HEALTHCHECK --interval=10s --timeout=5s --retries=3 \
   CMD bun -e "fetch('http://localhost:4000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
 
 ENV PORT=4000
 EXPOSE 4000
+USER bun
 CMD ["bun", "src/index.ts"]
