@@ -6,15 +6,16 @@ on:
   issues:
     types: [opened, labeled]
 
-permissions:
-  contents: write
-  issues: write
-  actions: write
-  pages: write
-  id-token: write
+permissions: {}
 
 jobs:
   remove:
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+      pages: write
+      id-token: write
     name: Remove a space
     if: github.event.action == 'opened' || github.event.label.name == 'remove'
     runs-on: ubuntu-latest
@@ -44,6 +45,12 @@ jobs:
   # The same build and deploy as deploy.yml, here so a removed space is gone without a second run starting.
   # It runs only when the remove job deleted a branch.
   deploy:
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+      pages: write
+      id-token: write
     name: Build and deploy
     needs: remove
     if: needs.remove.outputs.removed == 'true'

@@ -8,11 +8,7 @@ on:
   repository_dispatch:
     types: [pages-anon]
 
-permissions:
-  contents: write
-  actions: write
-  pages: write
-  id-token: write
+permissions: {}
 
 # One group per space: GitHub keeps one pending run per group and cancels the older one, so a group per owner dropped
 # a publish whenever two repositories of the same owner published within a minute.
@@ -22,6 +18,11 @@ concurrency:
 
 jobs:
   publish:
+    permissions:
+      contents: write
+      actions: write
+      pages: write
+      id-token: write
     name: Check and publish
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -45,6 +46,11 @@ jobs:
 
   # The same build and deploy as deploy.yml, here so a one-click space is live without a second run starting.
   deploy:
+    permissions:
+      contents: write
+      actions: write
+      pages: write
+      id-token: write
     name: Build and deploy
     needs: publish
     runs-on: ubuntu-latest

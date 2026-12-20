@@ -10,13 +10,7 @@ on:
     types: [opened, synchronize, reopened, labeled]
     branches: [main]
 
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
-  actions: write
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: publish-${{ github.event.pull_request.number }}
@@ -24,6 +18,13 @@ concurrency:
 
 jobs:
   publish:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+      pages: write
+      id-token: write
     name: Check and publish
     if: github.event.action != 'labeled' || github.event.label.name == 'publish'
     runs-on: ubuntu-latest
@@ -56,6 +57,13 @@ jobs:
   # The same build and deploy as deploy.yml, here so a published space is live without a second run starting.
   # It runs only when the publish job committed a new version; main's code only, nothing from the pull request.
   deploy:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+      pages: write
+      id-token: write
     name: Build and deploy
     needs: publish
     if: needs.publish.outputs.published == 'true'
