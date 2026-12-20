@@ -11,14 +11,24 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: release-cli
   cancel-in-progress: false
 
 jobs:
+  release-gate:
+    name: release-gate
+    uses: flisk-sh/.github/.github/workflows/release-gate.yml@main
+    permissions:
+      contents: read
+      checks: read
+
   publish:
+    permissions:
+      contents: read
+      id-token: write
+    needs: release-gate
     name: Publish to npm
     runs-on: ubuntu-latest
     timeout-minutes: 10
