@@ -214,7 +214,9 @@ export function createApp(options: AppOptions = {}) {
 				baseOf(c),
 				[
 					"sitemap-site.xml",
-					...[...handles.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map((h) => `@${h}/sitemap.xml`),
+					...[...handles.keys()]
+						.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+						.map((h) => `@${h}/sitemap.xml`),
 				],
 				lastmod,
 			),
