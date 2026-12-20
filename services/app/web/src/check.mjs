@@ -315,7 +315,9 @@ function checkSvg(file, svg, report) {
 function walk(dir, report) {
 	const files = [];
 	const visit = (at) => {
-		for (const name of readdirSync(at).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
+		for (const name of readdirSync(at).sort((a, b) =>
+			a < b ? -1 : a > b ? 1 : 0,
+		)) {
 			const path = join(at, name);
 			const rel = relative(dir, path).split(sep).join("/");
 			const stat = lstatSync(path);
