@@ -249,6 +249,7 @@ export async function pagesMcpRoute(request, json, env = {}) {
   if (Array.isArray(msg) || !msg || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") return json(fail(msg?.id, -32600, "Invalid Request"), 400);
   const { id, method, params } = msg;
   if (id === undefined) return new Response(null, { status: 202, headers: cors });
+  if (method === "server/discover") return json(rpc(id, { resultType: "complete", supportedVersions: ["2026-07-28", "2025-06-18", "2025-03-26"], capabilities: { tools: {}, prompts: {} }, serverInfo: { name: "flisk-pages", title: "Pages MCP", version: "1.1.0", icons: [{ src: "https://pages.flisk.si/icon-512.png", mimeType: "image/png", sizes: ["512x512"] }] }, instructions: "check_page tells you what to fix before a page can go online. how_to_put_page_online gives the steps and the one command." }));
   if (method === "initialize") {
     return json(rpc(id, { protocolVersion: PROTOCOL, capabilities: { tools: {}, prompts: {} }, serverInfo: { name: "flisk-pages", title: "Pages MCP", version: "1.1.0", icons: [{ src: "https://pages.flisk.si/icon-512.png", mimeType: "image/png", sizes: ["512x512"] }] }, instructions: "check_page tells you what to fix before a page can go online. how_to_put_page_online gives the steps and the one command." }));
   }
