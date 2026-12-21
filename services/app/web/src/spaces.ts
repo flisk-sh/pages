@@ -126,7 +126,7 @@ function describe(dir: string, kind: Space["kind"], slug: string) {
 	const html = readFileSync(join(dir, "index.html"), "utf8");
 	// A bundled report can carry metadata inside a script or comment; only the document's own counts.
 	const own = html
-		.replace(/<script\b[\s\S]*?<\/script>/gi, "")
+		.replace(/<script\b[\s\S]*?<\/script\b[^>]*>/gi, "")
 		.replace(/<!--[\s\S]*?-->/g, "");
 	const title = decode(
 		own.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim() || slug,
