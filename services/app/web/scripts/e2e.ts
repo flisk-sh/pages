@@ -9,6 +9,7 @@
 // PAGES_CLI picks another copy of the CLI, such as the one an installed plugin ships. The worker allows 5 requests
 // per address per hour and the one-click cases use 5, so run them at most once an hour from one machine.
 import { execFile, execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -62,7 +63,7 @@ async function until(
 	test: (status: number, body: string) => boolean,
 ) {
 	for (let i = 0; i < 60; i++) {
-		const r = await fetch(`${url}?e2e=${Math.random()}`);
+		const r = await fetch(`${url}?e2e=${randomUUID()}`);
 		const body = await r.text();
 		if (test(r.status, body)) return body;
 		await sleep(3000);
@@ -229,7 +230,7 @@ async function oneClick() {
 		// The worker accepts any well-formed key; the workflow compares it and refuses. Give that run time to finish.
 		const wrong = await send("DELETE", path, undefined, "0".repeat(48));
 		await sleep(30_000);
-		const still = await fetch(`${space.url}?e2e=${Math.random()}`);
+		const still = await fetch(`${space.url}?e2e=${randomUUID()}`);
 		record(
 			"a wrong key deletes nothing",
 			wrong.status === 202 && still.status === 200,
