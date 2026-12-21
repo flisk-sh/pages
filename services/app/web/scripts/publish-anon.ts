@@ -28,6 +28,7 @@ import {
 	parseMe,
 	type RoadmapData,
 } from "../src/cv";
+import { tool } from "./tools";
 
 const ROADMAP = "https://roadmap.flisk.si";
 
@@ -113,11 +114,11 @@ export function hashIn(message: string): string {
 	return message.match(/^Pages-Edit-Hash: ([a-f0-9]{64})$/m)?.[1] ?? "";
 }
 
-const top = execFileSync("git", ["rev-parse", "--show-toplevel"], {
+const top = execFileSync(tool("git"), ["rev-parse", "--show-toplevel"], {
 	encoding: "utf8",
 }).trim();
 const run = (args: string[], env: Record<string, string> = {}) =>
-	execFileSync("git", args, {
+	execFileSync(tool("git"), args, {
 		cwd: top,
 		encoding: "utf8",
 		env: { ...process.env, ...env },
@@ -238,7 +239,7 @@ async function main() {
 	// workflow deploys right after this (DEPLOY_HERE).
 	if (process.env.DEPLOY_HERE) return;
 	execFileSync(
-		"gh",
+		tool("gh"),
 		[
 			"workflow",
 			"run",

@@ -14,8 +14,9 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { tool } from "./tools";
 
-const top = execFileSync("git", ["rev-parse", "--show-toplevel"], {
+const top = execFileSync(tool("git"), ["rev-parse", "--show-toplevel"], {
 	encoding: "utf8",
 }).trim();
 const CLI = process.env.PAGES_CLI ?? join(top, "bin", "pages.mjs");

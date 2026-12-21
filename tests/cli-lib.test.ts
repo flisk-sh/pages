@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SKIP, slugify, sourceOf } from "../bin/lib.mjs";
+import { plain, publishAnon, SKIP, slugify, sourceOf, waitLive } from "../bin/lib.mjs";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "cli-lib-test-"));
 
@@ -52,5 +52,24 @@ describe("bin/lib.mjs: sourceOf() error diagnostics", () => {
 		expect(sourceOf(invalidExt).error).toMatch(
 			/is not a folder, an .html file or an .md file/,
 		);
+	});
+});
+
+describe("bin/lib.mjs: values from the network are printed as one plain line", () => {
+	it("plain() drops line breaks and escape characters", () => {
+		expect(plain("https://a.test/x\nFAKE LINE\r\u001b[31m")).toBe("https://a.test/xFAKE LINE[31m");
+		expect(plain(undefined)).toBe("");
+	});
+
+	it("publishAnon() returns the link and manage link without control characters", async () => {
+		const fetcher = async () =>
+			new Response(JSON.stringify({ id: "a1", url: "https://p.test/@anon/a1/\nforged", token: "t", manage: "https://p.test/m\r\n" }), { status: 200 });
+		const space = await publishAnon("https://api.test", "# hi", undefined, fetcher as unknown as typeof fetch);
+		expect(space.url).toBe("https://p.test/@anon/a1/forged");
+		expect(space.manage).toBe("https://p.test/m");
+	});
+
+	it("waitLive() refuses a link that is not a web link", async () => {
+		await expect(waitLive("file:///etc/passwd")).rejects.toThrow("Not a web link");
 	});
 });
