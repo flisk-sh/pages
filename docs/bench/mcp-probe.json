@@ -1,0 +1,126 @@
+{
+ "measuredAt": "2026-12-21T18:11:51.020Z",
+ "url": "https://pages.flisk.si/mcp",
+ "userAgent": "gel-mcp-probe/1.0 (+https://github.com/flisk-sh/gel)",
+ "auth": "none",
+ "ok": true,
+ "server": {
+  "name": "flisk-pages",
+  "title": "Pages MCP",
+  "version": "1.1.0",
+  "icons": [
+   {
+    "src": "https://pages.flisk.si/icon-512.png",
+    "mimeType": "image/png",
+    "sizes": [
+     "512x512"
+    ]
+   }
+  ]
+ },
+ "protocol": {
+  "modern": true,
+  "legacy": true,
+  "negotiated": "2025-03-26"
+ },
+ "capabilities": [
+  "tools",
+  "prompts"
+ ],
+ "tools": [
+  {
+   "name": "check_page",
+   "title": "Check my page",
+   "descriptionLength": 234,
+   "annotations": true,
+   "readOnlyHint": true
+  },
+  {
+   "name": "how_to_put_page_online",
+   "title": "How to put my page online",
+   "descriptionLength": 161,
+   "annotations": true,
+   "readOnlyHint": true
+  },
+  {
+   "name": "publish_page",
+   "title": "Publish my page",
+   "descriptionLength": 529,
+   "annotations": true,
+   "readOnlyHint": false
+  },
+  {
+   "name": "update_page",
+   "title": "Update my page",
+   "descriptionLength": 209,
+   "annotations": true,
+   "readOnlyHint": false
+  },
+  {
+   "name": "remove_page",
+   "title": "Remove my page",
+   "descriptionLength": 213,
+   "annotations": true,
+   "readOnlyHint": false
+  }
+ ],
+ "steps": [
+  {
+   "step": "discover",
+   "method": "server/discover",
+   "required": false,
+   "ok": true,
+   "status": 200,
+   "ms": 270
+  },
+  {
+   "step": "initialize",
+   "method": "initialize",
+   "required": true,
+   "ok": true,
+   "status": 200,
+   "ms": 50
+  },
+  {
+   "step": "initialized",
+   "method": "notifications/initialized",
+   "required": true,
+   "ok": true,
+   "status": 202,
+   "ms": 78
+  },
+  {
+   "step": "tools/list",
+   "method": "tools/list",
+   "required": true,
+   "ok": true,
+   "status": 200,
+   "ms": 176
+  },
+  {
+   "step": "tools/list (2026-07-28)",
+   "method": "tools/list",
+   "required": true,
+   "ok": true,
+   "status": 200,
+   "ms": 63
+  },
+  {
+   "step": "prompts/list",
+   "method": "prompts/list",
+   "required": true,
+   "ok": true,
+   "status": 200,
+   "ms": 95
+  },
+  {
+   "step": "GET",
+   "method": "GET",
+   "required": true,
+   "ok": true,
+   "status": 405,
+   "ms": 17,
+   "error": "undefined: undefined"
+  }
+ ]
+}

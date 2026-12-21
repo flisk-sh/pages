@@ -130,5 +130,8 @@
   "endowment": {
     "unit": "pages by visitors",
     "count": "node scripts/endowment-count.mjs"
+  },
+  "mcp_server": {
+    "url": "https://pages.flisk.si/mcp"
   }
 }
