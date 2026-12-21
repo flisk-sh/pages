@@ -4,13 +4,14 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { validId } from "../src/check.mjs";
+import { tool } from "./tools";
 
 const env = (name: string) => {
 	const v = process.env[name];
 	if (!v) throw new Error(`${name} is not set`);
 	return v;
 };
-const top = execFileSync("git", ["rev-parse", "--show-toplevel"], {
+const top = execFileSync(tool("git"), ["rev-parse", "--show-toplevel"], {
 	encoding: "utf8",
 }).trim();
 const run = (cmd: string, ...args: string[]) =>
@@ -31,7 +32,7 @@ function isMaintainer(repo: string, login: string): boolean {
 	try {
 		return ["admin", "maintain", "write"].includes(
 			run(
-				"gh",
+				tool("gh"),
 				"api",
 				`repos/${repo}/collaborators/${login}/permission`,
 				"--jq",
@@ -46,7 +47,7 @@ function isMaintainer(repo: string, login: string): boolean {
 /** Whether login is a public member of the organization `org` (a space published from that organization's CI). */
 function isPublicMember(org: string, login: string): boolean {
 	try {
-		run("gh", "api", "--silent", `orgs/${org}/public_members/${login}`);
+		run(tool("gh"), "api", "--silent", `orgs/${org}/public_members/${login}`);
 		return true;
 	} catch {
 		return false;
@@ -59,7 +60,7 @@ async function main() {
 	const sender = env("SENDER");
 	const { title, author, state } = JSON.parse(
 		run(
-			"gh",
+			tool("gh"),
 			"api",
 			`repos/${repo}/issues/${issue}`,
 			"--jq",
@@ -79,7 +80,7 @@ async function main() {
 	if (!own && !byMaintainer) {
 		if (/^\s*remove\b/i.test(title) && process.env.EVENT_LABEL !== "remove")
 			run(
-				"gh",
+				tool("gh"),
 				"issue",
 				"comment",
 				issue,
@@ -92,10 +93,10 @@ async function main() {
 	}
 	const branch = `space/${space.handle}/${space.slug}`;
 	try {
-		run("git", "push", "origin", "--delete", branch);
+		run(tool("git"), "push", "origin", "--delete", branch);
 	} catch {
 		run(
-			"gh",
+			tool("gh"),
 			"issue",
 			"comment",
 			issue,
@@ -104,14 +105,33 @@ async function main() {
 			"--body",
 			`There is no space @${space.handle}/${space.slug} (no branch \`${branch}\`).`,
 		);
-		run("gh", "issue", "close", issue, "-R", repo, "--reason", "not planned");
+		run(
+			tool("gh"),
+			"issue",
+			"close",
+			issue,
+			"-R",
+			repo,
+			"--reason",
+			"not planned",
+		);
 		return;
 	}
 	if (process.env.DEPLOY_HERE && process.env.GITHUB_OUTPUT)
 		appendFileSync(process.env.GITHUB_OUTPUT, "removed=true\n");
-	else run("gh", "workflow", "run", "deploy.yml", "-R", repo, "--ref", "main");
+	else
+		run(
+			tool("gh"),
+			"workflow",
+			"run",
+			"deploy.yml",
+			"-R",
+			repo,
+			"--ref",
+			"main",
+		);
 	run(
-		"gh",
+		tool("gh"),
 		"issue",
 		"comment",
 		issue,
@@ -120,7 +140,7 @@ async function main() {
 		"--body",
 		`Removed @${space.handle}/${space.slug}: the branch \`${branch}\` is deleted and the page is gone after the next deploy, in a minute or two.`,
 	);
-	run("gh", "issue", "close", issue, "-R", repo, "--reason", "completed");
+	run(tool("gh"), "issue", "close", issue, "-R", repo, "--reason", "completed");
 }
 
 if (import.meta.main) await main();

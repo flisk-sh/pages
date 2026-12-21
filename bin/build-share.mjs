@@ -2,7 +2,7 @@
 // so anyone can check the file they have matches this release. Run: node bin/build-share.mjs [out.html]
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -30,6 +30,13 @@ ${code}
 </script></body></html>
 `;
 
-const out = process.argv[2] ?? join(here, "..", "dist", "pages-share-offline.html");
+// The file is written inside this checkout only, so a wrong argument cannot overwrite a file elsewhere.
+const root = resolve(here, "..");
+const out = resolve(root, process.argv[2] ?? join("dist", "pages-share-offline.html"));
+const inside = relative(root, out);
+if (!inside || inside.startsWith("..") || isAbsolute(inside)) {
+	console.error(`Refusing to write ${out}: it is outside ${root}`);
+	process.exit(2);
+}
 writeFileSync(out, html);
 console.log(`${out}\nsha256 ${createHash("sha256").update(html).digest("hex")}`);

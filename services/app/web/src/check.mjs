@@ -377,6 +377,7 @@ export function checkSpace(dir) {
 			".",
 			`${(bytes / 1048576).toFixed(1)} MB in all: the limit is ${LIMITS.totalBytes / 1048576} MB`,
 		);
+	let indexHtml;
 	for (const f of files) {
 		const ext = extname(f.rel).toLowerCase();
 		if (!EXTENSIONS.has(ext)) {
@@ -404,9 +405,10 @@ export function checkSpace(dir) {
 		else if (ext === ".js" || ext === ".mjs") checkScript(f.rel, text, report);
 		else if (ext === ".svg") checkSvg(f.rel, text, report);
 		checkSecrets(f.rel, text, report);
+		if (f.rel === "index.html") indexHtml = text;
 	}
-	if (names.has("index.html")) {
-		const html = readFileSync(join(dir, "index.html"), "utf8");
+	if (indexHtml !== undefined) {
+		const html = indexHtml;
 		if (!/<title>[^<]+<\/title>/i.test(html))
 			report(
 				"warn",

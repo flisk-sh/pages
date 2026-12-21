@@ -14,6 +14,7 @@ import { DEMO, SHOT_FILES } from "../src/pages";
 import { ICONS } from "../src/seo";
 import { SITE } from "../src/site";
 import { originOf, readSpaces, type SpaceGit, spacePath } from "../src/spaces";
+import { tool } from "./tools";
 
 const here = join(import.meta.dir, "..");
 const arg = (name: string, fallback: string) => {
@@ -24,12 +25,12 @@ const OUT = resolve(here, arg("out", "_site"));
 const SPACES = resolve(here, arg("spaces", ".spaces"));
 const REFS = arg("refs", "refs/remotes/origin/space/");
 // From the top of the checkout: git archive run in a subfolder archives only that subfolder of each branch.
-const top = execFileSync("git", ["rev-parse", "--show-toplevel"], {
+const top = execFileSync(tool("git"), ["rev-parse", "--show-toplevel"], {
 	cwd: here,
 	encoding: "utf8",
 }).trim();
 const git = (...args: string[]) =>
-	execFileSync("git", args, {
+	execFileSync(tool("git"), args, {
 		cwd: top,
 		encoding: "utf8",
 		maxBuffer: 1 << 28,
@@ -57,7 +58,7 @@ export function gather(): Record<string, SpaceGit> {
 		// A git tree cannot hold both a link and files under it, so nothing is written outside the folder; links
 		// themselves are refused by the check in readSpaces() before anything is served.
 		execFileSync(
-			"sh",
+			tool("sh"),
 			["-c", `git archive --format=tar "$0" | tar -x -C "$1"`, ref, dir],
 			{ cwd: top },
 		);
