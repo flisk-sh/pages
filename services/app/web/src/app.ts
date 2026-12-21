@@ -281,8 +281,7 @@ export function createApp(options: AppOptions = {}) {
 		if (!c.req.path.startsWith(prefix)) return c.redirect(prefix, 301);
 		let rel: string;
 		try {
-			rel =
-				decodeURIComponent(c.req.path.slice(prefix.length)) || "index.html";
+			rel = decodeURIComponent(c.req.path.slice(prefix.length)) || "index.html";
 		} catch {
 			return c.html(notFoundPage(baseOf(c)), 404);
 		}
@@ -291,7 +290,8 @@ export function createApp(options: AppOptions = {}) {
 		const root = resolve(s.dir);
 		const file = resolve(root, rel);
 		const inside = relative(root, file);
-		if (!file.startsWith(root + sep)) return c.html(notFoundPage(baseOf(c)), 404);
+		if (!file.startsWith(root + sep))
+			return c.html(notFoundPage(baseOf(c)), 404);
 		const base = baseOf(c);
 		if (rel === "index.html" && s.kind === "md")
 			return c.html(
