@@ -61,7 +61,7 @@ const run = (cmd, args, opts = {}) =>
 	execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...opts }).trim();
 const gh = (...args) => run("gh", args);
 const die = (msg, code = 1) => {
-	console.error(String(msg).replace(/[\r\u001b]/g, ""));
+	console.error(String(msg).split("\r").join("").split("\u001b").join(""));
 	process.exit(code);
 };
 const DRY =
