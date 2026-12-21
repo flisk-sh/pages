@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { median, seconds, summarize } from "../bench/north-star.mjs";
+import { median, seconds, summarize } from "../docs/bench/north-star.mjs";
 
-describe("bench/north-star.mjs: median()", () => {
+describe("docs/bench/north-star.mjs: median()", () => {
 	it("calculates median for single, odd, even and special number arrays", () => {
 		expect(median([42])).toBe(42);
 		expect(median([9, 1, 5])).toBe(5);
@@ -12,7 +12,7 @@ describe("bench/north-star.mjs: median()", () => {
 	});
 });
 
-describe("bench/north-star.mjs: seconds()", () => {
+describe("docs/bench/north-star.mjs: seconds()", () => {
 	it("computes duration with start timestamp or fallback", () => {
 		const withStarted = {
 			created_at: "2026-11-01T10:00:00Z",
@@ -29,7 +29,7 @@ describe("bench/north-star.mjs: seconds()", () => {
 	});
 });
 
-describe("bench/north-star.mjs: summarize()", () => {
+describe("docs/bench/north-star.mjs: summarize()", () => {
 	const makeRun = (
 		id: number,
 		conclusion: string,

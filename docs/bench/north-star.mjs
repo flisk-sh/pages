@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // North star: seconds from a one-click publish to the page being live on pages.flisk.si.
-//   node bench/north-star.mjs      the last line printed is the JSON `gel north-star --measure` stores
+//   node docs/bench/north-star.mjs      the last line printed is the JSON `gel north-star --measure` stores
 // A one-click publish (publish.flisk.si, or an agent calling it) starts the "Publish (anonymous)" workflow
 // (.github/workflows/publish-anon.yml) in this repository. That one run checks the page, commits the space and
 // deploys the site, so its wall-clock time (run_started_at to updated_at of a successful run) is the time from the
