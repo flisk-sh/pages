@@ -3,7 +3,7 @@
     "value": 37,
     "unit": "seconds to live",
     "measuredAt": "2026-11-29",
-    "source": "bench/north-star.json"
+    "source": "docs/bench/north-star.json"
   },
   "who": {
     "value": 3,
@@ -21,7 +21,7 @@
     "value": 0.788,
     "unit": "share of publish runs that succeed, last 30 days",
     "measuredAt": "2026-11-29",
-    "source": "bench/north-star.json"
+    "source": "docs/bench/north-star.json"
   },
   "where": {
     "value": 288,
