@@ -126,5 +126,9 @@
       "metric": "spaces updated in 7 days",
       "target": 20
     }
+  },
+  "endowment": {
+    "unit": "pages by visitors",
+    "count": "node scripts/endowment-count.mjs"
   }
 }

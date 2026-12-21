@@ -1,0 +1,23 @@
+name: Endowment
+
+# Every Monday: visits or counts as docs/gel.json says and pushes the result to the endowment branch, where the GEL
+# endowment guard reads it. Added by flisk-sh/gel (its Ensure endowment workflow).
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: endowment
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    permissions:
+      contents: write
+    uses: flisk-sh/gel/.github/workflows/endowment.yml@ac828884a1cf7fc75c3c45ca5caa55e4f2474e5d # v1.19.0 (+ac82888)
+    with:
+      gel_ref: ac828884a1cf7fc75c3c45ca5caa55e4f2474e5d
