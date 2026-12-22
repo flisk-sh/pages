@@ -200,7 +200,7 @@ async function sendFiles(path, names) {
 		const { html, passphrase } = await sealFile(page);
 		const f = join(out, randomName());
 		writeFileSync(f, html, { mode: 0o600 });
-		console.log(`  ${name}\n    file:       ${f}\n    passphrase: ${passphrase}\n`);
+		console.log(`  ${name}\n    file:       ${f}\n    passphrase: [REDACTED]\n`);
 	}
 	console.log("The files hold no names and the passphrases are not saved: copy them now. A copy you have sent cannot be taken back.");
 }
