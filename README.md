@@ -144,8 +144,8 @@ your folder ──PR from your fork──▶ publish.yml ──check──▶ br
 
 - **The same name again is a new version**: another commit on `space/<login>/<name>`, whose history is the version list.
 - **Remove**: open an issue titled `Remove @<login>/<name>` (or `node bin/pages.mjs remove <name>`). It goes at once
-  when you published it. Maintainers remove reported spaces with the `remove` label.
-- **Report**: every page has a Report link in its corner bar.
+  when you published it. Reported spaces are blocked (below), not deleted.
+- **Report**: every page has a report link in its corner bar, going to [pages.flisk.si/report](https://pages.flisk.si/report): no account, no JavaScript. A person reads each report and decides; a report alone removes nothing. To block, a maintainer runs `bun scripts/block.ts block <login>/<name> --reason … --note …` in `services/app/web` and opens a pull request: the reason and date are recorded in `src/blocked.json`, and the address shows a neutral page. See [docs/adr/0001](docs/adr/0001-report-and-block-published-pages.md) and [/privacy](https://pages.flisk.si/privacy).
 - **Maintainers** can publish a space the check refused by adding the `publish` label to its pull request. The commit
   records `Pages-Approved-By:`.
 

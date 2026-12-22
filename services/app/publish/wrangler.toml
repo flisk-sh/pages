@@ -10,6 +10,10 @@ PAGES_ORIGIN = "https://pages.flisk.si"
 PUBLISH_ORIGIN = "https://publish.flisk.si"
 ALLOWED_ORIGINS = "https://roadmap.flisk.si,https://pages.flisk.si,https://tools.flisk.si"
 GITHUB_CLIENT_ID = "Ov23liQT0l2ro3Ajvwk5" # the OAuth app's client id (Settings → Developer settings → OAuth Apps)
+MAX_REPORTS_PER_IP_HOUR = "3"
+MAX_REPORTS_PER_IP_DAY = "10"
+# The operator's PUBLIC key for locking reports (RSA-OAEP). The private half is held by the operator: scripts/reports.ts.
+REPORT_PUBKEY = '{"kty":"RSA","n":"yM-oHQ8q1vytOV-Wp1rXZATY81kGNQ4ie2uUJcYKyV-UF_6IyO3wdCX0lmO6cm9tv1JZ2gOdzEKibfF2is2dSH2QW3Rx0hiAaLRvEUGT7b5sBl9iARzdnXiJf_a70f3J8904f1IcCGCRjV83r0kzf0MNuJESLzYUlkyssdXMYcBw_2-lVpsH0NQpQbxg0tEiA4SAU6CpC3uiXZfRLEXmWBkE5F8NiwEwplnKwmeEjmhILz1qbfHq4g26dKDhqo_U9D669ajLUs3_jRuhLfP8S-EidKfVQDlNpakFxmOilo419r4UyGWhED2b6UZt6e8Es8yUQB86lQ8yMtncxBiso1uTT9FycEyy83PzIXIFrkBisLKFPiSrvTBzRXcpD3s_koqUmLaO4pmVI2DCmEXw44hAZiX1vhOdqMC7OVV6NdilLKbFGThwUNskZ2V1s-ENXsMPaxjP94vCiTDEpDEUBFLpXSlsTwxT9MsrmswSWbv30D_Y5gYpi2l-RnmX5zgn","e":"AQAB","alg":"RSA-OAEP-256","ext":true,"key_ops":["encrypt"]}'
 MAX_PER_IP_HOUR = "5"
 MAX_PER_IP_DAY = "20"
 MAX_PER_HOUR = "120"

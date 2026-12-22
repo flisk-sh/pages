@@ -1,0 +1,36 @@
+# A report from pages.flisk.si/report (services/app/publish/src/report.js) arrives as a repository_dispatch. This opens
+# a public issue with the address, the reason and a reference; the reporter's text, name and email stay locked in it.
+# scripts/report-issue.ts reads the payload from the event file and validates it; nothing from it reaches a shell command.
+name: Report
+run-name: report ${{ github.event.client_payload.id }}
+
+on:
+  repository_dispatch:
+    types: [report]
+
+permissions: {}
+
+jobs:
+  open:
+    permissions:
+      contents: read
+      issues: write
+    name: Open the report issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: services/app/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.3
+      - run: bun install --ignore-scripts --frozen-lockfile
+      - run: bun scripts/report-issue.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}

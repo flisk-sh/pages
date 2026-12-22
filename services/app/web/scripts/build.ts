@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { createApp, SHARE_JS_PATH } from "../src/app";
+import { blockedPage, blockOf, loadBlocked } from "../src/blocked";
 import { validId } from "../src/check.mjs";
 import { LANGS, langPath } from "../src/i18n";
 import { DEMO, SHOT_FILES } from "../src/pages";
@@ -107,6 +108,8 @@ export async function build(meta: Record<string, SpaceGit>) {
 		["/", "index.html"],
 		["/about", "about.html"],
 		["/share", "share.html"],
+		["/report", "report.html"],
+		["/privacy", "privacy.html"],
 		...LANGS.filter((l) => l !== "en").flatMap((l): [string, string][] => [
 			[`/${l}/`, `${l}/index.html`],
 			[`/${l}/about`, `${l}/about.html`],
@@ -151,6 +154,26 @@ export async function build(meta: Record<string, SpaceGit>) {
 				`${prefix}${f}`,
 			);
 	}
+	// A blocked page or publisher: the neutral page at its address, and nothing of the page (readSpaces skipped it).
+	const blocked = loadBlocked();
+	const put = (file: string, html: string) => {
+		mkdirSync(dirname(join(OUT, file)), { recursive: true });
+		writeFileSync(join(OUT, file), html);
+	};
+	const base = (process.env.PUBLIC_URL || SITE.url).replace(/\/$/, "");
+	const seen = new Set<string>();
+	for (const key of [
+		...Object.keys(meta),
+		...blocked.filter((b) => b.target.includes("/")).map((b) => b.target),
+	]) {
+		const [handle = "", slug = ""] = key.split("/");
+		const b = blockOf(blocked, handle, slug);
+		if (!b || seen.has(key)) continue;
+		seen.add(key);
+		put(`@${handle}/${slug}/index.html`, blockedPage(base, b, handle, slug));
+	}
+	for (const b of blocked.filter((x) => !x.target.includes("/")))
+		put(`@${b.target}/index.html`, blockedPage(base, b, b.target));
 	writeFileSync(join(OUT, "CNAME"), `${new URL(SITE.url).host}\n`);
 	writeFileSync(join(OUT, ".nojekyll"), "");
 	console.log(

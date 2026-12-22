@@ -191,7 +191,7 @@ ${lang === DEFAULT_LANG ? `<script>${DETECT}</script>\n` : ""}<style>${STYLE}</s
 ${body}
 </main>
 <footer><div class="wrap">
-<div class="row"><a class="brand" href="${home}"><img src="${root}/icon.svg" alt="" width="24" height="24">${esc(SITE.name)}<span>.flisk.si</span></a><nav aria-label="${esc(t.navLabel)}"><a href="${home}#spaces">${esc(t.navSpaces)}</a><a href="${home}#how">${esc(t.navHow)}</a><a href="${about}">${esc(t.navFaq)}</a><a href="${SITE.repo}">GitHub</a>${picker}</nav></div>
+<div class="row"><a class="brand" href="${home}"><img src="${root}/icon.svg" alt="" width="24" height="24">${esc(SITE.name)}<span>.flisk.si</span></a><nav aria-label="${esc(t.navLabel)}"><a href="${home}#spaces">${esc(t.navSpaces)}</a><a href="${home}#how">${esc(t.navHow)}</a><a href="${about}">${esc(t.navFaq)}</a><a href="${SITE.repo}">GitHub</a><a href="${root}/report">Report a page</a><a href="${root}/privacy">Privacy</a>${picker}</nav></div>
 <p>${t.footerHtml(`<a href="${SITE.repo}">${SITE.repoSlug}</a>`)}</p>
 <p>${t.madeByHtml(`<a href="${SITE.author.url}">${esc(SITE.author.name)}</a>`, `<a href="${about}">${esc(t.navFaq)}</a>`, `<a href="${root}/spaces.json">spaces.json</a>`)}</p>
 <div class="badge"><a href="https://devhunt.org/tool/pages" target="_blank" rel="noopener" title="Pages on DevHunt"><img src="https://devhunt.org/badge/pages.svg" alt="Pages - Featured on DevHunt" width="220" height="54" loading="lazy"></a></div></div></footer>
