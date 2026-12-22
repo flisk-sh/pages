@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { blockOf, loadBlocked } from "../src/blocked";
 import { checkSpace, formatReport, validId } from "../src/check.mjs";
 import { SITE } from "../src/site";
 import { tool } from "./tools";
@@ -143,6 +144,14 @@ async function main() {
 		return;
 	}
 	const { handle, slug } = target;
+	const block = blockOf(loadBlocked(), handle, slug);
+	if (block) {
+		comment(
+			pr,
+			`✗ Not published.\n\n\`@${handle}${block.target.includes("/") ? `/${slug}` : ""}\` was blocked on ${block.date}: ${block.note}\n\nIf you think this is wrong, open an issue with the Appeal template.`,
+		);
+		return;
+	}
 	const label = process.env.EVENT_LABEL ?? "";
 	const sender = process.env.SENDER ?? "";
 	const approvedBy = label === "publish" && isMaintainer(sender) ? sender : "";

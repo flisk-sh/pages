@@ -1,0 +1,14 @@
+name: Appeal a block
+description: Your page or account was blocked on pages.flisk.si and you think that was wrong.
+title: "Appeal: @<your login>/<name>"
+labels: [appeal]
+body:
+  - type: markdown
+    attributes:
+      value: A person reads every appeal and answers here. The reason for the block is on the page and in services/app/web/src/blocked.json. Do not paste anything private.
+  - type: textarea
+    id: why
+    attributes:
+      label: Why the block was wrong, or what you changed
+    validations:
+      required: true

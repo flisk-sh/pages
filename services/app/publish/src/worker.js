@@ -6,6 +6,7 @@
 // roadmap's own data, so a visitor only ever sends Markdown or ratings, never markup of their own.
 //   DELETE /v1/spaces/<id>   Bearer <token>  → 202 {id}                            take it down
 //   GET    /manage/<id>#<token>   a page with the link and a delete button (the token stays in the fragment)
+//   POST   /v1/report        (form or JSON) → 202: a report about a page, locked and passed to a person (src/report.js)
 //
 // A developer CV needs a GitHub sign-in: one CV per account, at /@<login>/cv/. (Anonymous CVs are refused; the ones
 // published before that rule can still be updated or deleted with their key.)
@@ -32,6 +33,8 @@
 // Settings (wrangler.toml [vars]): PAGES_REPO, PAGES_ORIGIN, PUBLISH_ORIGIN, ALLOWED_ORIGINS (comma-separated),
 // MAX_PER_IP_HOUR, MAX_PER_IP_DAY, MAX_PER_HOUR, MAX_CI_PER_HOUR, MAX_CI_PER_DAY. Secret: GITHUB_TOKEN (fine-grained, flisk-sh/pages only,
 // Contents: read and write, which repository_dispatch needs).
+import { handleReport } from "./report.js";
+
 
 import { withSecurityHeaders } from "./security-headers.js";
 
@@ -163,6 +166,20 @@ async function overLimit(env, origin, ip, perHour = Number(env.MAX_PER_IP_HOUR ?
 		[`ip-${ip}-h${hour}`, perHour, 3600],
 		[`ip-${ip}-d${day}`, perDay, 86400],
 		[`all-h${hour}`, Number(env.MAX_PER_HOUR ?? 120), 3600],
+	];
+	for (const [key, max] of keys) if ((await count(origin, key)) >= max) return true;
+	for (const [key, , ttl] of keys) await bump(origin, key, ttl);
+	return false;
+}
+
+// Reports have their own counters, so a flood of them cannot use up the publishing budget (and the other way round).
+async function reportLimited(env, origin, ip) {
+	const hour = Math.floor(Date.now() / 3_600_000);
+	const day = Math.floor(Date.now() / 86_400_000);
+	const keys = [
+		[`rep-${ip}-h${hour}`, Number(env.MAX_REPORTS_PER_IP_HOUR ?? 3), 3600],
+		[`rep-${ip}-d${day}`, Number(env.MAX_REPORTS_PER_IP_DAY ?? 10), 86400],
+		[`rep-all-h${hour}`, Number(env.MAX_REPORTS_PER_HOUR ?? 60), 3600],
 	];
 	for (const [key, max] of keys) if ((await count(origin, key)) >= max) return true;
 	for (const [key, , ttl] of keys) await bump(origin, key, ttl);
@@ -530,6 +547,10 @@ export async function handle(request, env, fetcher = fetch) {
 		return ownSpace(request, env, fetcher, headers, url);
 
 	if (request.method === "POST" && url.pathname === "/v1/ci/spaces") return ciPublish(request, env, fetcher, headers, url);
+	// A report about a published page. The form on pages.flisk.si/report posts here; it works without JavaScript.
+	if (request.method === "POST" && url.pathname === "/v1/report")
+		return handleReport(request, env, fetcher, await reportLimited(env, origin, clientIp(request)));
+
 	const head = url.pathname.match(/^\/v1\/spaces\/([^/]+)\/([^/]+)\/head$/);
 	if (request.method === "GET" && head) return spaceHead(env, fetcher, headers, head[1], head[2]);
 	const ciSpace = url.pathname.match(/^\/v1\/ci\/spaces\/([^/]+)$/);

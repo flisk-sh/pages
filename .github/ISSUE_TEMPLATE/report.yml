@@ -2,6 +2,9 @@ name: Report a space
 description: A page on pages.flisk.si that is phishing, malware, spam, abuse or someone else's work.
 labels: [report]
 body:
+  - type: markdown
+    attributes:
+      value: This issue is public. To report copyright or personal data, or to give an email, use https://pages.flisk.si/report instead: it keeps what you write out of public view.
   - type: input
     id: space
     attributes:

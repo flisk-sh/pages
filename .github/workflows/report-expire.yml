@@ -1,0 +1,33 @@
+# Erases the locked text of old reports: 180 days after the issue is closed, an open one after a year (/privacy says so).
+name: Report expiry
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  expire:
+    permissions:
+      contents: read
+      issues: write
+    name: Erase old report text
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: services/app/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.3
+      - run: bun install --ignore-scripts --frozen-lockfile
+      - run: bun scripts/expire-reports.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}

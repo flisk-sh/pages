@@ -7,6 +7,7 @@ import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { Hono } from "hono";
 import { ASSETS } from "./assets.generated";
 import { LANGS, type Lang, langPath } from "./i18n";
+import { privacyPage, reportPage } from "./legal";
 import {
 	aboutPage,
 	DEMO,
@@ -179,6 +180,10 @@ export function createApp(options: AppOptions = {}) {
 		});
 	}
 	app.get("/about", (c) => c.html(aboutPage(baseOf(c))));
+	app.get("/report", (c) =>
+		c.html(reportPage(baseOf(c), c.req.query("space") ?? "")),
+	);
+	app.get("/privacy", (c) => c.html(privacyPage(baseOf(c))));
 	app.get("/share", (c) =>
 		c.html(sharePage(baseOf(c), shareBundle.integrity, shareBundle.path)),
 	);
