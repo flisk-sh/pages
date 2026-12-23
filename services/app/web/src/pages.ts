@@ -14,7 +14,7 @@ import {
 	langPath,
 } from "./i18n";
 import { esc, faqJsonLd, head, type PageMeta } from "./seo";
-import { SITE } from "./site";
+import { FONT_LINK, SITE } from "./site";
 import { links, type Space, spacePath } from "./spaces";
 
 // The language picker closes on Escape and on a click outside it. That needs a little script on every page, so it is
@@ -28,12 +28,12 @@ export const SHORT: Record<Lang, string> = { en: "EN", hi: "HI" };
 // Spaces are previewed live in sandboxed frames (no allow-same-origin, so a space cannot reach this page), and
 // publishers' GitHub avatars, the DevHunt footer badge and Flisk org-bar icons are the images from elsewhere.
 const policyFor = (lang: Lang) =>
-	`default-src 'none'; script-src ${lang === DEFAULT_LANG ? `${DETECT_HASH} ` : ""}https://flisk.si https://flisk.sh ${PICK_HASH}; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si; font-src https://flisk.si; img-src 'self' https://avatars.githubusercontent.com https://devhunt.org https://flisk.si; media-src 'self' https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; frame-src 'self'; base-uri 'none'; form-action 'none'`;
+	`default-src 'none'; script-src ${lang === DEFAULT_LANG ? `${DETECT_HASH} ` : ""}https://flisk.si https://flisk.sh ${PICK_HASH}; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si; font-src https://raw.githubusercontent.com; img-src 'self' https://avatars.githubusercontent.com https://devhunt.org https://flisk.si; media-src 'self' https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; frame-src 'self'; base-uri 'none'; form-action 'none'`;
 
 const STYLE = `
-:root{--bg:${SITE.themeColor.light};--fg:#141413;--muted:#5f5b54;--faint:#736e66;--line:#e7e2d8;--line2:#d6d0c3;--card:#fff;--soft:#f3f0e9;--accent:#2d4cc8;--ink:#141413;--onink:#f4f2ec;--shadow:0 1px 2px rgba(20,20,19,.06),0 12px 40px -12px rgba(20,20,19,.18);--lift:0 2px 4px rgba(20,20,19,.05),0 30px 90px -24px rgba(20,20,19,.38);--wall:linear-gradient(150deg,color-mix(in srgb,var(--accent) 22%,#fff) 0%,color-mix(in srgb,var(--accent) 8%,#f6f4ee) 58%,#eeebe3 100%);--glass:rgba(255,255,255,.55)}
-@media (prefers-color-scheme:dark){:root{--bg:${SITE.themeColor.dark};--fg:#f1efe9;--muted:#aaa59b;--faint:#8d897f;--line:#2a2926;--line2:#3a3834;--card:#1c1b19;--soft:#201f1c;--accent:#8ea2ff;--ink:#0b0b0a;--onink:#f1efe9;--shadow:0 1px 2px rgba(0,0,0,.4),0 16px 48px -16px rgba(0,0,0,.7);--lift:0 2px 4px rgba(0,0,0,.4),0 30px 90px -24px rgba(0,0,0,.85);--wall:linear-gradient(150deg,color-mix(in srgb,var(--accent) 30%,#141413) 0%,#1d1c2a 60%,#1a1917 100%);--glass:rgba(255,255,255,.1)}}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI",Mangal,sans-serif;-webkit-font-smoothing:antialiased}
+:root{--bg:${SITE.themeColor.light};--fg:#141413;--muted:#55514a;--faint:#645f57;--line:#e7e2d8;--line2:#d6d0c3;--card:#fff;--soft:#f3f0e9;--accent:#2d4cc8;--ink:#141413;--onink:#f4f2ec;--shadow:0 1px 2px rgba(20,20,19,.06),0 12px 40px -12px rgba(20,20,19,.18);--lift:0 2px 4px rgba(20,20,19,.05),0 30px 90px -24px rgba(20,20,19,.38);--wall:linear-gradient(150deg,color-mix(in srgb,var(--accent) 22%,#fff) 0%,color-mix(in srgb,var(--accent) 8%,#f6f4ee) 58%,#eeebe3 100%);--glass:rgba(255,255,255,.55)}
+@media (prefers-color-scheme:dark){:root{--bg:${SITE.themeColor.dark};--fg:#f1efe9;--muted:#b4afa5;--faint:#9a968c;--line:#2a2926;--line2:#3a3834;--card:#1c1b19;--soft:#201f1c;--accent:#8ea2ff;--ink:#0b0b0a;--onink:#f1efe9;--shadow:0 1px 2px rgba(0,0,0,.4),0 16px 48px -16px rgba(0,0,0,.7);--lift:0 2px 4px rgba(0,0,0,.4),0 30px 90px -24px rgba(0,0,0,.85);--wall:linear-gradient(150deg,color-mix(in srgb,var(--accent) 30%,#141413) 0%,#1d1c2a 60%,#1a1917 100%);--glass:rgba(255,255,255,.1)}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.6 "Flisk Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI",Mangal,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--accent)}code,pre,.mono{font-family:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,monospace}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 @media (max-width:700px){flisk-bar{display:block;overflow-x:clip}}
@@ -54,7 +54,7 @@ a{color:var(--accent)}code,pre,.mono{font-family:ui-monospace,SFMono-Regular,"Je
 @media (prefers-color-scheme:dark){.btn.primary{background:var(--onink);color:var(--ink);border-color:var(--onink)}.btn.primary:hover{background:var(--onink)}}
 .hero{position:relative;padding:92px 0 0;text-align:center}
 .hero .wrap{position:relative}
-h1{font-size:clamp(34px,6vw,80px);line-height:1.04;letter-spacing:-.04em;font-weight:560;margin:0 auto 24px;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,80px);line-height:1.04;letter-spacing:-.016em;font-weight:450;margin:0 auto 24px;text-wrap:balance}
 h1 span{display:block}
 .lede{color:var(--muted);font-size:clamp(18px,1.7vw,22px);margin:0 auto 36px;max-width:30em;text-wrap:pretty}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.ctas .btn{padding:14px 26px;font-size:16.5px}
@@ -90,7 +90,7 @@ h1 span{display:block}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.tile .mac{transition:none}}
 .proof{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 32px;list-style:none;margin:44px 0 0;padding:0;color:var(--muted);font-size:15px;text-align:center}.proof li:first-child{color:var(--fg);font-weight:600}
 section{padding:168px 0 0}
-h2{font-size:clamp(32px,4.4vw,58px);line-height:1.05;letter-spacing:-.04em;font-weight:600;margin:0 0 16px;text-wrap:balance}
+h2{font-size:clamp(32px,4.4vw,58px);line-height:1.05;letter-spacing:-.016em;font-weight:450;margin:0 0 16px;text-wrap:balance}
 .sub{color:var(--muted);font-size:19px;margin:0;max-width:34em;text-wrap:pretty}
 .head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:56px}.head .btn{flex-shrink:0}@media (max-width:640px){.head .btn{display:none}}
 .tiles{display:grid;grid-template-columns:7fr 5fr;gap:24px;margin-bottom:96px}
@@ -186,7 +186,7 @@ function layout(
 	return `<!doctype html><html lang="${lang}"><head>
 <meta http-equiv="Content-Security-Policy" content="${policy}">
 ${head(base, meta)}
-${lang === DEFAULT_LANG ? `<script>${DETECT}</script>\n` : ""}<style>${STYLE}</style><script defer data-domain="pages.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Pages" data-icon="put-my-page-online" data-accent="#2d4cc8" data-text="Put a page online with a public link in one step." defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head><body>
+${lang === DEFAULT_LANG ? `<script>${DETECT}</script>\n` : ""}${FONT_LINK}<style>${STYLE}</style><script defer data-domain="pages.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Pages" data-icon="put-my-page-online" data-accent="#2d4cc8" data-text="Put a page online with a public link in one step." defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head><body>
 <main>
 ${body}
 </main>
@@ -442,7 +442,7 @@ export function aboutPage(base: string, lang: Lang = DEFAULT_LANG): string {
 
 // The share page runs one same-origin script and nothing else. It is the only page that allows scripts.
 const sharePolicyFor = (lang: Lang) =>
-	`default-src 'none'; script-src 'self' ${lang === DEFAULT_LANG ? `${DETECT_HASH} ` : ""}https://flisk.si https://flisk.sh ${PICK_HASH}; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si; font-src https://flisk.si; img-src 'self' https://devhunt.org https://flisk.si; base-uri 'none'; form-action 'none'`;
+	`default-src 'none'; script-src 'self' ${lang === DEFAULT_LANG ? `${DETECT_HASH} ` : ""}https://flisk.si https://flisk.sh ${PICK_HASH}; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si; font-src https://raw.githubusercontent.com; img-src 'self' https://devhunt.org https://flisk.si; base-uri 'none'; form-action 'none'`;
 
 export function sharePage(
 	base: string,

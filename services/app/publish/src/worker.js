@@ -230,7 +230,8 @@ async function readJson(request) {
 export function managePage(env, id) {
 	const url = `${env.PAGES_ORIGIN}/@anon/${id}/`;
 	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Manage your space</title>
-<style>body{margin:0;background:#fbfaf7;color:#1d1c1a;font:16px/1.55 ui-sans-serif,system-ui,sans-serif}main{max-width:620px;margin:0 auto;padding:56px 18px}h1{font-size:32px;letter-spacing:-.02em;margin:0 0 8px}p{color:#6b6862}a{color:#2d4cc8}code{background:#fff;border:1px solid #e6e2da;border-radius:6px;padding:2px 6px}button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 18px;background:#b3261e;color:#fff;cursor:pointer}#msg{font-weight:600;color:#1d1c1a}</style></head>
+<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">
+<style>body{margin:0;background:#fbfaf7;color:#1d1c1a;font:400 16px/1.55 "Flisk Sans",ui-sans-serif,system-ui,sans-serif}main{max-width:620px;margin:0 auto;padding:56px 18px}h1{font-size:32px;font-weight:450;letter-spacing:-.016em;margin:0 0 8px}p{color:#5a5750}a{color:#2d4cc8}code{background:#fff;border:1px solid #e6e2da;border-radius:6px;padding:2px 6px}button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 18px;background:#b3261e;color:#fff;cursor:pointer}#msg{font-weight:600;color:#1d1c1a}</style></head>
 <body><main><h1>Your space</h1><p><a href="${url}">${url}</a></p><p>Keep this page's address: it holds the key that deletes or updates the space. Anyone with it can.</p>
 <p><button id="del">Delete this space</button></p><p id="msg"></p></main>
 <script>
@@ -535,7 +536,7 @@ export async function handle(request, env, fetcher = fetch) {
 		return new Response(managePage(env, manage[1]), {
 			headers: {
 				"content-type": "text/html; charset=utf-8",
-				"content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'",
+				"content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://flisk.si; font-src https://raw.githubusercontent.com; connect-src 'self'; base-uri 'none'; form-action 'none'",
 				"referrer-policy": "no-referrer",
 			},
 		});

@@ -1,6 +1,10 @@
 // Everything about the product that shows up in search results, link previews, AI answers and the site's own pages.
 // Titles, meta tags, JSON-LD, robots.txt, sitemap.xml, llms.txt, site.webmanifest and security.txt are built from it.
 
+/** The typeface of every page of the site: the stylesheet from flisk.si, the font files from GitHub (raw.githubusercontent.com). */
+export const FONT_CSS = "https://flisk.si/assets/fonts/flisk-sans.css?v=1";
+export const FONT_LINK = `<link rel="stylesheet" href="${FONT_CSS}">`;
+
 export const SITE = {
 	name: "Pages",
 	/** Under 60 characters: the <title> of the home page and the Product Hunt tagline. */

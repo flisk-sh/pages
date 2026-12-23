@@ -122,7 +122,7 @@ describe("a blocked page", () => {
 		expect(html).toContain('content="noindex,nofollow"');
 		expect(html).not.toContain("hello");
 		expect(html).not.toMatch(
-			/<script|<img|https?:\/\/(?!pages\.test|github\.com)/,
+			/<script|<img|https?:\/\/(?!pages\.test|github\.com|flisk\.si|raw\.githubusercontent\.com)/,
 		);
 	});
 	it("escapes the note", () => {

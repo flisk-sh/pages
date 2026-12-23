@@ -3,6 +3,7 @@
 // the anonymous publish (scripts/publish-anon.ts) builds the page here, so nobody publishes markup of their own.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { FONT_LINK } from "./site";
 
 const CSS = readFileSync(join(import.meta.dir, "cv.css"), "utf8");
 
@@ -557,7 +558,7 @@ ${repo ? `<a class="src" href="https://github.com/${e(repo + file)}">${e(repo)}<
 			})()
 		: "";
 	const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${e(pageTitle)}</title><meta name="description" content="${e(desc)}">${preview}<style>${CSS}</style></head><body><div class="wrap">
+<title>${e(pageTitle)}</title><meta name="description" content="${e(desc)}">${preview}${FONT_LINK}<style>${CSS}</style></head><body><div class="wrap">
 <nav class="top"><a class="brand" href="https://roadmap.flisk.si/"><i>&gt;_</i>DevEx CV</a><div class="links"><a href="${e(links.portfolio)}">Portfolio</a><a href="${e(links.radar)}">Radar</a>${links.github ? `<a href="${e(links.github)}">GitHub</a>` : ""}</div></nav>
 ${makeBar}
 <div class="hero"><div>
