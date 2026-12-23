@@ -1,3 +1,4 @@
+// gel:no-site-chrome a publisher's private file
 // The one implementation of private files, used by the CLI (`pages share --send`) and by the Share button in the
 // browser. It runs on WebCrypto, so it is the same code in Node, Bun and the page: nothing is uploaded anywhere.
 // The file is AES-256-GCM ciphertext. The key comes from a random passphrase (about 80 bits) through 600,000 rounds of

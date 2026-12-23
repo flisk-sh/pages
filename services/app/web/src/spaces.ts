@@ -1,3 +1,4 @@
+// gel:no-site-chrome wraps a publisher's page, which has its own Pages bar
 // Spaces: one folder per space, /@<handle>/<slug>/, read from a directory the build fills from the space branches.
 // Every HTML page a space serves passes through preparePage(), which puts the policy in front of the page's own head
 // and the Pages bar after its body; an index.md is rendered into a page first.
