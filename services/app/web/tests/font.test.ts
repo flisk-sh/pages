@@ -69,17 +69,13 @@ function expectFlisksans(html: string, own = true, csp = policyOf(html)) {
 describe("Flisk Sans", () => {
 	const app = createApp({ publicUrl: "https://pages.test/" });
 
-	it.each([
-		"/",
-		"/about",
-		"/share",
-		"/report",
-		"/404.html",
-		"/nope",
-	])("is on %s, with a policy that allows it", async (path) => {
-		const html = await (await app.request(path)).text();
-		expectFlisksans(html);
-	});
+	it.each(["/", "/about", "/share", "/report", "/404.html", "/nope"])(
+		"is on %s, with a policy that allows it",
+		async (path) => {
+			const html = await (await app.request(path)).text();
+			expectFlisksans(html);
+		},
+	);
 
 	it("is on the Hindi pages", async () => {
 		expectFlisksans(await (await app.request("/hi/")).text());
@@ -91,7 +87,6 @@ describe("Flisk Sans", () => {
 			LINK,
 		);
 	});
-
 
 	it("is on the 451 page", () => {
 		const html = blockedPage(

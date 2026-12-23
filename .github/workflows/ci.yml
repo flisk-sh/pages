@@ -100,7 +100,7 @@ jobs:
         with:
           bun-version: 1.4.3
       - run: bun install --ignore-scripts --frozen-lockfile
-      - run: bunx playwright@1.66.0 install --with-deps chromium
+      - run: bunx playwright@1.66.1 install --with-deps chromium
       - run: bun test ./e2e/share.e2e.ts
 
   passed:

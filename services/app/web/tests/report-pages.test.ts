@@ -59,7 +59,9 @@ describe("/report and /privacy", () => {
 		).not.toContain("<script>x");
 	});
 	it("sends /privacy to the shared notice", () => {
-		expect(privacyPage()).toContain('content="0; url=https://flisk.si/privacy/"');
+		expect(privacyPage()).toContain(
+			'content="0; url=https://flisk.si/privacy/"',
+		);
 	});
 });
 
