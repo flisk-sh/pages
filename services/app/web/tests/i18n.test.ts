@@ -432,3 +432,11 @@ describe("the sitemap and the files for crawlers", () => {
 		expect(langPath("en", "about")).toBe("about");
 	});
 });
+
+describe("the rule about advertising", () => {
+	it.each([...LANGS])("is on the about page in %s", async (lang) => {
+		expect(await page(langPath(lang, "about"))).toContain(
+			COPY[lang].rulesContent,
+		);
+	});
+});

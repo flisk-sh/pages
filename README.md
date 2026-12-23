@@ -39,6 +39,11 @@ The npm package is released by `.github/workflows/release-cli.yml` when a `cli-v
 Or by hand in the browser: [add a file](https://github.com/flisk-sh/pages/new/main?filename=spaces/YOUR-LOGIN/my-page/index.md)
 at `spaces/<your login>/<name>/index.md` and propose the change. GitHub makes the fork and the pull request for you.
 
+## What belongs here
+
+Things you made: a report, a demo, an explainer, notes about your own project. Pages is not for advertising: a page made
+mainly to sell a product, or to place links to another site, is not published, or is taken down.
+
 ## Private: files that are never hosted
 
 Anything that must really be private should not be published. `--send` writes one self-decrypting file per person.

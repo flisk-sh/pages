@@ -122,6 +122,8 @@ export interface Copy {
 	aboutH1: (name: string) => string;
 	aboutQuestions: string;
 	aboutRules: string;
+	/** What a space may be for. */
+	rulesContent: string;
 	rulesHtml: (
 		files: number,
 		mb: number,
@@ -247,6 +249,8 @@ const en: Copy = {
 	aboutH1: (name) => `About ${name}`,
 	aboutQuestions: "Questions",
 	aboutRules: "The rules, exactly",
+	rulesContent:
+		"Pages is for things you made: a report, a demo, an explainer, notes about your own project. It is not for advertising. A page made mainly to sell a product, or to place links to another site, is not published, or is taken down.",
 	rulesHtml: (files, mb, scripts, frames, check) =>
 		`At most ${files} files and ${mb} MB. Scripts from the space or ${scripts}. Frames from ${frames}. The check is ${check}; run it yourself with <code>node bin/pages.mjs check ./folder</code>.`,
 	rulesCheck: "one file",
@@ -372,6 +376,8 @@ const hi: Copy = {
 	aboutH1: (name) => `${name} के बारे में`,
 	aboutQuestions: "प्रश्न",
 	aboutRules: "नियम, ठीक-ठीक",
+	rulesContent:
+		"Pages आपकी बनाई चीज़ों के लिए है: रिपोर्ट, डेमो, समझाने वाला पेज, अपने प्रोजेक्ट के नोट्स। यह विज्ञापन के लिए नहीं है। जो पेज मुख्य रूप से कोई उत्पाद बेचने या किसी दूसरी साइट के लिंक लगाने के लिए बना हो, वह प्रकाशित नहीं होता या हटा दिया जाता है।",
 	rulesHtml: (files, mb, scripts, frames, check) =>
 		`अधिकतम ${files} फ़ाइलें और ${mb} MB। स्क्रिप्ट स्पेस की अपनी या ${scripts} से। फ़्रेम ${frames} से। जाँच ${check} है; इसे खुद चलाएँ: <code>node bin/pages.mjs check ./folder</code>।`,
 	rulesCheck: "एक फ़ाइल",

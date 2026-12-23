@@ -230,6 +230,7 @@ function howTo() {
       "Publishing the same name again adds a new version.",
       `Limits: ${LIMITS.files} files, ${LIMITS.fileBytes / 1048576} MB per file, ${LIMITS.totalBytes / 1048576} MB in all.`,
       "Pages cannot ask for passwords, ask for a crypto wallet, or load code from unknown sites.",
+      "Not for advertising: a page made mainly to sell a product, or to place links to another site, is taken down.",
     ],
     site: SITE,
     published_by_this_tool: false,
