@@ -30,3 +30,8 @@ MAX_CALLS_PER_IP_MINUTE = "30"
 MAX_CALLS_PER_IP_HOUR = "300"
 # Pages a caller may publish, update or remove per hour, counted like the call caps above.
 MAX_WRITES_PER_IP_HOUR = "10"
+
+# Stored logs: errors and console lines, not a record of every request (invocation_logs).
+[observability.logs]
+enabled = true
+invocation_logs = false
