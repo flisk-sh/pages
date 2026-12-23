@@ -18,6 +18,6 @@ jobs:
   measure:
     permissions:
       contents: write
-    uses: flisk-sh/gel/.github/workflows/endowment.yml@b275eeb86e7d2d79b5b2e60ebd81efc48db5a09c # v1.29.0 (+b275eeb)
+    uses: flisk-sh/gel/.github/workflows/endowment.yml@7c0a3541a6c005f018e42e1f908a2f7112e690fe # v1.30.0 (+7c0a354)
     with:
-      gel_ref: b275eeb86e7d2d79b5b2e60ebd81efc48db5a09c
+      gel_ref: 7c0a3541a6c005f018e42e1f908a2f7112e690fe
