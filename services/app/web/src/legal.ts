@@ -1,3 +1,4 @@
+// gel:no-site-chrome no script and no tracker, on purpose
 // /report and /privacy. Plain pages with no script and no tracker: the report form has to work for anyone, and the
 // privacy page must not be the one place that tracks. The one outside request is the typeface (Flisk Sans: the
 // stylesheet from flisk.si, the font files from GitHub). Each page carries its own Content-Security-Policy.

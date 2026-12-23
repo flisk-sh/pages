@@ -1,3 +1,4 @@
+// gel:no-site-chrome the report form works with no script and no tracker
 // Reports about a published page (POST /v1/report). A form on pages.flisk.si/report posts here without JavaScript.
 // The report goes to GitHub as a repository_dispatch, which .github/workflows/report.yml turns into an issue. The
 // issue is public, so it carries only the address, the reason and a reference. What the reporter wrote and their

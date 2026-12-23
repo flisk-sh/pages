@@ -1,3 +1,4 @@
+// gel:no-site-chrome a blocked page runs no scripts
 // Pages and publishers an operator has blocked (src/blocked.json). A report alone never puts anything here: a person
 // reads it, decides, and runs `bun scripts/block.ts` with the reason. The file is public, so each entry is the statement
 // of reasons the publisher is owed (DSA Article 17) and the record of what was done and when. git history keeps the

@@ -1,3 +1,4 @@
+// gel:no-site-chrome a published CV with no scripts
 // The developer CV: a page built from someone's tool ratings on roadmap.flisk.si and roadmap's own data.json, in
 // roadmap's look. Static HTML and CSS, no scripts. roadmap's one-click publish sends only the ratings and a name, and
 // the anonymous publish (scripts/publish-anon.ts) builds the page here, so nobody publishes markup of their own.
