@@ -107,10 +107,10 @@ describe("POST /v1/report", () => {
 		expect((await handle(form(ok), env, github(500).fetcher)).status).toBe(502);
 		expect((await handle(form(ok, { "cf-connecting-ip": "5.5.5.5" }), { ...env, REPORT_PUBKEY: "" }, github().fetcher)).status).toBe(503);
 	});
-	it("loads nothing from outside", async () => {
+	it("loads nothing from outside but the typeface", async () => {
 		memoryCache();
 		const res = await handle(form(ok), env, github().fetcher);
 		expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
-		expect(await res.text()).not.toMatch(/<script|https?:\/\/(?!pages\.flisk\.si)/);
+		expect(await res.text()).not.toMatch(/<script|https?:\/\/(?!pages\.flisk\.si|flisk\.si\/assets\/fonts\/flisk-sans\.css)/);
 	});
 });

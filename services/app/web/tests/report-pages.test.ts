@@ -36,14 +36,16 @@ describe("/report and /privacy", () => {
 		expect(html).toContain('action="https://publish.flisk.si/v1/report"');
 		expect((await app.request("/privacy")).status).toBe(200);
 	});
-	it("load no script, no outside file and no tracker", () => {
+	it("load no script, no tracker and no outside file but the typeface", () => {
 		for (const html of [
 			reportPage("https://pages.test"),
 			privacyPage("https://pages.test"),
 		]) {
-			expect(html).not.toMatch(
-				/<script|<img|<link rel="(?:stylesheet|preload)|<iframe|src=/i,
-			);
+			expect(html).not.toMatch(/<script|<img|<link rel="preload|<iframe|src=/i);
+			const links = html.match(/<link rel="stylesheet"[^>]*>/g) ?? [];
+			expect(links).toEqual([
+				'<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">',
+			]);
 			expect(html).toContain("default-src 'none'");
 		}
 	});

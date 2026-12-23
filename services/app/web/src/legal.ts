@@ -1,6 +1,10 @@
-// /report and /privacy. Plain pages with no script and no outside request: the report form has to work for anyone,
-// and the privacy page must not be the one place that tracks. Each page carries its own Content-Security-Policy.
-import { SITE } from "./site";
+// /report and /privacy. Plain pages with no script and no tracker: the report form has to work for anyone, and the
+// privacy page must not be the one place that tracks. The one outside request is the typeface (Flisk Sans: the
+// stylesheet from flisk.si, the font files from GitHub). Each page carries its own Content-Security-Policy.
+const CSP_STYLE =
+	"style-src 'unsafe-inline' https://flisk.si; font-src https://raw.githubusercontent.com";
+
+import { FONT_LINK, SITE } from "./site";
 
 /** How long a report's private part is kept after the report is closed, and an open one at most. Also in privacy. */
 /** The same list as REASONS in services/app/publish/src/report.js; tests/report-pages.test.ts checks they match. */
@@ -12,10 +16,10 @@ const FORM_ACTION = "https://publish.flisk.si/v1/report";
 
 const esc = (s: string) =>
 	s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const STYLE = `body{font:16px/1.6 system-ui,sans-serif;max-width:40rem;margin:40px auto;padding:0 16px;color:#1b1b1f;background:#fbfaf7}h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}label{display:block;margin:14px 0 4px;font-weight:600}input,select,textarea,button{font:inherit;padding:8px 10px;border:1px solid #c9c9d1;border-radius:6px;width:100%;box-sizing:border-box;background:#fff;color:inherit}input[type=checkbox]{width:auto;margin-right:8px}.check{font-weight:400;display:flex;align-items:flex-start}button{background:#1b1b1f;color:#fff;cursor:pointer;margin-top:18px}small,.note{color:#5b5b66}.hp{position:absolute;left:-9999px}table{border-collapse:collapse;width:100%}td,th{border-top:1px solid #e4e4ea;padding:6px 8px;text-align:left;vertical-align:top;font-size:.95rem}code{background:#0001;padding:1px 5px;border-radius:4px}@media(prefers-color-scheme:dark){body{background:#141413;color:#ececf1}input,select,textarea{background:#1c1c24;border-color:#2c2c36}button{background:#ececf1;color:#14141a}small,.note{color:#a4a4b0}a{color:#9ab}td,th{border-color:#2c2c36}}`;
+const STYLE = `body{font:400 16px/1.6 "Flisk Sans",system-ui,sans-serif;max-width:40rem;margin:40px auto;padding:0 16px;color:#1b1b1f;background:#fbfaf7}h1,h2{font-weight:450;letter-spacing:-.016em}h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}label{display:block;margin:14px 0 4px;font-weight:600}input,select,textarea,button{font:inherit;padding:8px 10px;border:1px solid #c9c9d1;border-radius:6px;width:100%;box-sizing:border-box;background:#fff;color:inherit}input[type=checkbox]{width:auto;margin-right:8px}.check{font-weight:400;display:flex;align-items:flex-start}button{background:#1b1b1f;color:#fff;cursor:pointer;margin-top:18px}small,.note{color:#4a4a55}.hp{position:absolute;left:-9999px}table{border-collapse:collapse;width:100%}td,th{border-top:1px solid #e4e4ea;padding:6px 8px;text-align:left;vertical-align:top;font-size:.95rem}code{background:#0001;padding:1px 5px;border-radius:4px}@media(prefers-color-scheme:dark){body{background:#141413;color:#ececf1}input,select,textarea{background:#1c1c24;border-color:#2c2c36}button{background:#ececf1;color:#14141a}small,.note{color:#b4b4c0}a{color:#9ab}td,th{border-color:#2c2c36}}`;
 
 function shell(title: string, csp: string, base: string, body: string): string {
-	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="referrer" content="no-referrer"><title>${esc(title)} · Pages</title><link rel="canonical" href="${base}/${title === "Privacy" ? "privacy" : "report"}"><style>${STYLE}</style></head><body><main>${body}<p class="note"><a href="${base}/">pages.flisk.si</a> · <a href="${base}/report">Report a page</a> · <a href="${base}/privacy">Privacy</a> · <a href="${SHARED_TERMS}">Terms</a></p></main></body></html>`;
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="referrer" content="no-referrer"><title>${esc(title)} · Pages</title><link rel="canonical" href="${base}/${title === "Privacy" ? "privacy" : "report"}">${FONT_LINK}<style>${STYLE}</style></head><body><main>${body}<p class="note"><a href="${base}/">pages.flisk.si</a> · <a href="${base}/report">Report a page</a> · <a href="${base}/privacy">Privacy</a> · <a href="${SHARED_TERMS}">Terms</a></p></main></body></html>`;
 }
 
 const LABEL: Record<string, string> = {
@@ -37,7 +41,7 @@ export function reportPage(base: string, space = ""): string {
 	).join("");
 	return shell(
 		"Report a page",
-		`default-src 'none'; style-src 'unsafe-inline'; form-action ${FORM_ACTION}; base-uri 'none'`,
+		`default-src 'none'; ${CSP_STYLE}; form-action ${FORM_ACTION}; base-uri 'none'`,
 		base,
 		`<h1>Report a page</h1>
 <p>Every page on pages.flisk.si is published by someone else. If one breaks the law, shows your personal data or uses your work without permission, tell us here. No account is needed. A person reads every report and decides; a report on its own removes nothing.</p>
@@ -66,7 +70,7 @@ export function privacyPage(base: string): string {
 		`<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
 	return shell(
 		"Privacy",
-		"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+		`default-src 'none'; ${CSP_STYLE}; base-uri 'none'; form-action 'none'`,
 		base,
 		`<h1>Privacy</h1>
 <p>Pages is run by Flisk. Who we are, your rights and the services we use are in the shared notice at <a href="${SHARED_TERMS}">${SHARED_TERMS}</a>. This page lists what Pages itself keeps, taken from its code. It does not use cookies for reading, and it sells nothing.</p>
@@ -74,9 +78,10 @@ export function privacyPage(base: string): string {
 <table><tr><th>What</th><th>Where, and why</th><th>How long</th></tr>
 ${row("Your address and browser details in server logs", "GitHub Pages serves the files, and GitHub keeps its own logs under its terms. Flisk has no access to them.", "GitHub's rules")}
 ${row("A language choice, <code>pages-lang</code>", "Your browser's localStorage, only if you pick a language on the home page. It is never sent anywhere.", "Until you clear it")}
+${row("Your address, sent to GitHub, for the typeface", "Every page here, and the bar on a published page, loads the typeface Flisk Sans: the stylesheet from flisk.si and the font files from raw.githubusercontent.com. GitHub receives your IP address when it serves them.", "GitHub's rules")}
 ${row("A visit count", "The home, about and publisher pages load Flisk's own scripts: cookie-free analytics (flisk.sh, analytics.flisk.si) and the shared bar and footer (flisk.si). A published page, this page and the report form do not. What the analytics keep is in the shared notice.", "Set by the analytics service")}
 ${row("Your address, sent to GitHub", "The publisher lists load each publisher's picture from avatars.githubusercontent.com and the home page a badge image from devhunt.org. This tells them your address. We plan to serve both ourselves (ADR 0020 rule 4).", "Their rules")}
-${row("What a published page does", "A published page is its publisher's work, under our rules for scripts and hosts. It may use your browser's storage within them. We add only a small bar with links.", "Up to the page")}
+${row("What a published page does", "A published page is its publisher's work, under our rules for scripts and hosts. It may use your browser's storage within them. We add only a small bar with links; it loads the typeface too (see the row on GitHub above).", "Up to the page")}
 </table>
 <h2>If you publish</h2>
 <table><tr><th>What</th><th>Where, and why</th><th>How long</th></tr>

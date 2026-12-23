@@ -72,15 +72,15 @@ export async function unlock(privateJwk, locked) {
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-/** A small page for people who posted the form. No script, no outside request. */
+/** A small page for people who posted the form. No script; the one outside request is the typeface (Flisk Sans). */
 export function answerPage(title, body, status) {
 	return new Response(
-		`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:34rem;margin:48px auto;padding:0 16px;color:#1b1b1f}@media(prefers-color-scheme:dark){body{background:#141413;color:#ececf1}a{color:#9ab}}</style></head><body><h1>${esc(title)}</h1>${body}<p><a href="https://pages.flisk.si/">pages.flisk.si</a></p></body></html>`,
+		`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><style>body{font:400 16px/1.6 "Flisk Sans",system-ui,sans-serif;max-width:34rem;margin:48px auto;padding:0 16px;color:#1b1b1f}h1{font-weight:450;letter-spacing:-.016em}@media(prefers-color-scheme:dark){body{background:#141413;color:#ececf1}a{color:#9ab}}</style></head><body><h1>${esc(title)}</h1>${body}<p><a href="https://pages.flisk.si/">pages.flisk.si</a></p></body></html>`,
 		{
 			status,
 			headers: {
 				"content-type": "text/html; charset=utf-8",
-				"content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+				"content-security-policy": "default-src 'none'; style-src 'unsafe-inline' https://flisk.si; font-src https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'",
 				"referrer-policy": "no-referrer",
 				"cache-control": "no-store",
 			},

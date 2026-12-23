@@ -25,15 +25,19 @@ export const SCRIPT_HOSTS = [
 	"cdn.tailwindcss.com",
 	"giscus.app",
 ];
+// flisk.si serves Flisk Sans (flisk.si/assets/fonts/flisk-sans.css, with its files on raw.githubusercontent.com), the
+// typeface of this site and of the bar on every page; a published page may use it too.
 export const STYLE_HOSTS = [
 	...SCRIPT_HOSTS,
 	"fonts.googleapis.com",
 	"api.fontshare.com",
+	"flisk.si",
 ];
 export const FONT_HOSTS = [
 	...STYLE_HOSTS,
 	"fonts.gstatic.com",
 	"cdn.fontshare.com",
+	"raw.githubusercontent.com",
 ];
 /** Hosts a page may fetch from: the CDNs (for data files and modules) and public GitHub content. */
 export const CONNECT_HOSTS = [

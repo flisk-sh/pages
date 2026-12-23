@@ -91,6 +91,22 @@ const links = {
 	radar: "https://roadmap.flisk.si/radar/",
 };
 
+describe("the developer CV typeface", () => {
+	it("is Flisk Sans, from the same stylesheet as every page", () => {
+		const { html } = cvPage(data, parseMe("bun3"), "Sam", links);
+		expect(html).toContain(
+			'<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">',
+		);
+		expect(html.indexOf("flisk-sans.css")).toBeLessThan(
+			html.indexOf("<style>"),
+		);
+		expect(
+			readFileSync(join(import.meta.dir, "../src/cv.css"), "utf8"),
+		).toContain('400 16px / 1.55 "Flisk Sans"');
+		expect(html).not.toMatch(/Mona Sans|Inter\b|googleapis|Geist/);
+	});
+});
+
 describe("the developer CV role fit", () => {
 	const roles = (
 		list: NonNullable<RoadmapData["roles"]["roles"]>,
