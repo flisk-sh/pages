@@ -1,5 +1,6 @@
 {
   "name": "flisk-pages-mcp",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
