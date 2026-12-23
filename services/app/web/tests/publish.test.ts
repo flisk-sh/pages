@@ -1,6 +1,20 @@
 import { describe, expect, it } from "bun:test";
-import { targetOf } from "../scripts/publish-pr";
+import { execFileSync } from "node:child_process";
+import { signIn, targetOf } from "../scripts/publish-pr";
 import { spaceIn } from "../scripts/remove-issue";
+import { tool } from "../scripts/tools";
+
+describe("the push of a published space", () => {
+	// #359 took the token out of the checkout, and every publish by pull request failed from then on (#396).
+	it("signs in with GH_TOKEN when the checkout holds no token", () => {
+		const out = execFileSync(tool("git"), [...signIn(), "credential", "fill"], {
+			encoding: "utf8",
+			input: "protocol=https\nhost=github.com\n\n",
+			env: { ...process.env, GH_TOKEN: "made-up", GIT_TERMINAL_PROMPT: "0" },
+		});
+		expect(out).toContain("password=made-up");
+	});
+});
 
 describe("which pull requests are a publish", () => {
 	it("one space folder is a publish of that space", () => {

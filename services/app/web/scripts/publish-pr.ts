@@ -34,6 +34,17 @@ const run = (cmd: string, args: string[], extra: Record<string, string> = {}) =>
 const gh = (...args: string[]) => run(tool("gh"), args);
 const git = (...args: string[]) => run(tool("git"), args);
 
+/**
+ * Git options that let one command sign in to github.com with GH_TOKEN, through the GitHub CLI. The checkout keeps no
+ * token (persist-credentials: false), so the push has to bring its own; nothing is written to the git config.
+ */
+export const signIn = () => [
+	"-c",
+	"credential.helper=",
+	"-c",
+	`credential.helper=!${tool("gh")} auth git-credential`,
+];
+
 export interface Target {
 	handle: string;
 	slug: string;
@@ -245,7 +256,7 @@ async function main() {
 					"41898282+github-actions[bot]@users.noreply.github.com",
 			},
 		);
-		git("push", "origin", `${commit}:refs/heads/${branch}`);
+		git(...signIn(), "push", "origin", `${commit}:refs/heads/${branch}`);
 		const versions = git("rev-list", "--count", commit) || "1";
 		// A push made with the workflow's token starts no other workflow. publish.yml deploys in its next job when
 		// told so (DEPLOY_HERE); otherwise the deploy is started by name.
