@@ -5,7 +5,7 @@ import { describe, expect, it } from "bun:test";
 import { createApp } from "../src/app";
 import { blockedPage } from "../src/blocked";
 import { csp } from "../src/check.mjs";
-import { privacyPage, reportPage } from "../src/legal";
+import { reportPage } from "../src/legal";
 import { sharePage } from "../src/pages";
 import { FONT_CSS } from "../src/site";
 import {
@@ -69,36 +69,23 @@ function expectFlisksans(html: string, own = true, csp = policyOf(html)) {
 describe("Flisk Sans", () => {
 	const app = createApp({ publicUrl: "https://pages.test/" });
 
-	it.each([
-		"/",
-		"/about",
-		"/share",
-		"/privacy",
-		"/report",
-		"/404.html",
-		"/nope",
-	])("is on %s, with a policy that allows it", async (path) => {
-		const html = await (await app.request(path)).text();
-		expectFlisksans(html);
-	});
+	it.each(["/", "/about", "/share", "/report", "/404.html", "/nope"])(
+		"is on %s, with a policy that allows it",
+		async (path) => {
+			const html = await (await app.request(path)).text();
+			expectFlisksans(html);
+		},
+	);
 
 	it("is on the Hindi pages", async () => {
 		expectFlisksans(await (await app.request("/hi/")).text());
 	});
 
-	it("is on the report, privacy and share pages as built", () => {
+	it("is on the report and share pages as built", () => {
 		expectFlisksans(reportPage("https://pages.test"));
-		expectFlisksans(privacyPage("https://pages.test"));
 		expect(sharePage("https://pages.test", "sha256-x", "/share.js")).toContain(
 			LINK,
 		);
-	});
-
-	it("tells readers that GitHub receives their address", () => {
-		const html = privacyPage("https://pages.test");
-		expect(html).toContain("Flisk Sans");
-		expect(html).toContain("raw.githubusercontent.com");
-		expect(html).toContain("IP address");
 	});
 
 	it("is on the 451 page", () => {

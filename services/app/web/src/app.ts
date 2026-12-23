@@ -183,7 +183,7 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/report", (c) =>
 		c.html(reportPage(baseOf(c), c.req.query("space") ?? "")),
 	);
-	app.get("/privacy", (c) => c.html(privacyPage(baseOf(c))));
+	app.get("/privacy", (c) => c.html(privacyPage()));
 	app.get("/share", (c) =>
 		c.html(sharePage(baseOf(c), shareBundle.integrity, shareBundle.path)),
 	);

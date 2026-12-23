@@ -64,40 +64,9 @@ export function reportPage(base: string, space = ""): string {
 	);
 }
 
-/** What Pages stores, read from the code (see docs/adr/0001-report-and-block-published-pages.md for the rest). */
-export function privacyPage(base: string): string {
-	const row = (a: string, b: string, c: string) =>
-		`<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
-	return shell(
-		"Privacy",
-		`default-src 'none'; ${CSP_STYLE}; base-uri 'none'; form-action 'none'`,
-		base,
-		`<h1>Privacy</h1>
-<p>Pages is run by Flisk. Who we are, your rights and the services we use are in the shared notice at <a href="${SHARED_TERMS}">${SHARED_TERMS}</a>. This page lists what Pages itself keeps, taken from its code. It does not use cookies for reading, and it sells nothing.</p>
-<h2>If you read pages</h2>
-<table><tr><th>What</th><th>Where, and why</th><th>How long</th></tr>
-${row("Your address and browser details in server logs", "GitHub Pages serves the files, and GitHub keeps its own logs under its terms. Flisk has no access to them.", "GitHub's rules")}
-${row("A language choice, <code>pages-lang</code>", "Your browser's localStorage, only if you pick a language on the home page. It is never sent anywhere.", "Until you clear it")}
-${row("Your address, sent to GitHub, for the typeface", "Every page here, and the bar on a published page, loads the typeface Flisk Sans: the stylesheet from flisk.si and the font files from raw.githubusercontent.com. GitHub receives your IP address when it serves them.", "GitHub's rules")}
-${row("A visit count", "The home, about and publisher pages load Flisk's own scripts: cookie-free analytics (flisk.sh, analytics.flisk.si) and the shared bar and footer (flisk.si). A published page, this page and the report form do not. What the analytics keep is in the shared notice.", "Set by the analytics service")}
-${row("Your address, sent to GitHub", "The publisher lists load each publisher's picture from avatars.githubusercontent.com and the home page a badge image from devhunt.org. This tells them your address. We plan to serve both ourselves (ADR 0020 rule 4).", "Their rules")}
-${row("What a published page does", "A published page is its publisher's work, under our rules for scripts and hosts. It may use your browser's storage within them. We add only a small bar with links; it loads the typeface too (see the row on GitHub above).", "Up to the page")}
-</table>
-<h2>If you publish</h2>
-<table><tr><th>What</th><th>Where, and why</th><th>How long</th></tr>
-${row("Your page and your GitHub login", "A branch <code>space/&lt;login&gt;/&lt;name&gt;</code> in github.com/flisk-sh/pages. Public, with every version and the commit's author line.", "Until you remove it; git history can be kept")}
-${row("A key, for a one-click page without an account", "Only a SHA-256 hash of the key is kept, in the commit. The key is shown to you once.", "As long as the page")}
-${row("A sign-in for your own CV", "A cookie <code>gh_state</code> for 10 minutes while GitHub sends you back, then a signed token with your login, kept by the page that asked, not by us.", "10 minutes; the token's own end date")}
-${row("Your address, for limits", "Counters keyed to your address in Cloudflare's cache on publish.flisk.si, so that one address cannot flood it. Nothing else is kept with them.", "At most 24 hours")}
-</table>
-<h2>If you report a page</h2>
-<table><tr><th>What</th><th>Where, and why</th><th>How long</th></tr>
-${row("Address of the page, reason, a reference and the date", `A public issue labelled <code>report</code> in github.com/${SITE.repoSlug}, so that a person can handle it.`, "Kept as the record of what was decided")}
-${row("What you wrote, your name and email", "Locked before it leaves our server with a key only the operator holds, and stored as text inside that issue. Read by the operator to decide, and to write back.", `${REPORT_DAYS_AFTER_CLOSE} days after the report is closed, an open one at most ${REPORT_DAYS_OPEN_MAX} days; then the text is erased`)}
-${row("Your address, for limits", "As above: a counter in Cloudflare's cache, 3 reports an hour.", "At most 24 hours")}
-</table>
-<p>When a page is blocked, the block is recorded in <a href="${SITE.repo}/blob/main/services/app/web/src/blocked.json">blocked.json</a> with the reason and the date, and stays there: it is the publisher's statement of reasons. It does not name the reporter.</p>
-<h2>Asking us</h2>
-<p>To see, correct or erase what we hold about you, or to remove your own page, open an issue at <a href="${SITE.repo}/issues/new/choose">${SITE.repoSlug}</a> (public, so leave out private details) or use the contact in the shared notice. Pages is an engineering reading of the law, not legal advice, and we do not claim certification.</p>`,
-	);
+/** One privacy notice for every Flisk site (flisk-sh/gel ADR 0023). GitHub Pages has no redirects, so the address forwards. */
+export const SHARED_PRIVACY = "https://flisk.si/privacy/";
+
+export function privacyPage(): string {
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${SHARED_PRIVACY}"><link rel="canonical" href="${SHARED_PRIVACY}"><title>Privacy · Pages</title></head><body><p><a href="${SHARED_PRIVACY}">Privacy notice</a></p></body></html>`;
 }
