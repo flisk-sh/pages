@@ -430,6 +430,7 @@ export function aboutPage(base: string, lang: Lang = DEFAULT_LANG): string {
 <h2>${esc(t.aboutQuestions)}</h2>
 <dl>${t.faq.map((f) => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd>`).join("")}</dl>
 <h2>${esc(t.aboutRules)}</h2>
+<p>${esc(t.rulesContent)}</p>
 <p>${t.rulesHtml(
 			LIMITS.files,
 			LIMITS.totalBytes / 1048576,

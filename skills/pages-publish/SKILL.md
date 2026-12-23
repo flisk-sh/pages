@@ -36,7 +36,8 @@ node "$PAGES" remove my-page                               # take it down (or: r
    but do not stop a publish. Never edit the check or work around it: change the page.
 4. **Say it will be public** and confirm, unless the user already asked to publish it: the page and its files become
    public on pages.flisk.si and in the github.com/flisk-sh/pages repository. Do not publish anything holding secrets,
-   API keys, personal data or private documents.
+   API keys, personal data or private documents. Pages is not for advertising: do not publish a page made mainly to sell
+   a product or to place links to another site.
 5. **Run `publish … --wait`.** Signed in, it forks flisk-sh/pages (once), opens a pull request, waits for the
    workflow's answer, then for the link to answer. Not signed in, it sends the Markdown to publish.flisk.si and prints
    the link and a manage link. Give the user the link it prints and, for an anonymous space, the manage link. If it
