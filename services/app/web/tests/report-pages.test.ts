@@ -37,10 +37,7 @@ describe("/report and /privacy", () => {
 		expect((await app.request("/privacy")).status).toBe(200);
 	});
 	it("load no script, no tracker and no outside file but the typeface", () => {
-		for (const html of [
-			reportPage("https://pages.test"),
-			privacyPage("https://pages.test"),
-		]) {
+		for (const html of [reportPage("https://pages.test")]) {
 			expect(html).not.toMatch(/<script|<img|<link rel="preload|<iframe|src=/i);
 			const links = html.match(/<link rel="stylesheet"[^>]*>/g) ?? [];
 			expect(links).toEqual([
@@ -61,14 +58,8 @@ describe("/report and /privacy", () => {
 			reportPage("https://pages.test", '"><script>x</script>'),
 		).not.toContain("<script>x");
 	});
-	it("says what is stored, links the shared terms, and gives an end date", () => {
-		const html = privacyPage("https://pages.test");
-		expect(html).toContain("https://flisk.si/terms/");
-		expect(html).toContain("180 days after the report is closed");
-		expect(html).toContain("pages-lang");
-		expect(html).toContain("gh_state");
-		expect(html).toContain("avatars.githubusercontent.com");
-		expect(html).not.toMatch(/GDPR compliant|DMCA agent is/i);
+	it("sends /privacy to the shared notice", () => {
+		expect(privacyPage()).toContain('content="0; url=https://flisk.si/privacy/"');
 	});
 });
 
