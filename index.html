@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Salon Lena</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Haircuts and beards in the old town of Ljubljana. See the prices and the free times.">
+<meta property="og:title" content="Salon Lena">
+<meta property="og:description" content="Haircuts and beards in the old town. See free times.">
+<meta property="og:image" content="https://learn.flisk.si/og.png">
+<style>
+  body { margin: 0 auto; max-width: 40rem; padding: 2rem 1.25rem; background: #fbf6f1; color: #2b1d16; font-family: Georgia, serif; line-height: 1.6; }
+  h1 { font-size: 3rem; line-height: 1.1; }
+  #slots { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
+  #slots li { padding: .5rem 1rem; border: 1px solid #c9a48c; border-radius: 2rem; }
+</style>
+</head>
+<body>
+<h1>Salon Lena</h1>
+<p>Haircut: 25 euro</p>
+<p>Beard: 15 euro</p>
+<h2>Free today</h2>
+<ul id="slots"></ul>
+<p lang="sl">Frizure in brade. Odprto od torka do sobote.</p>
+<address>Mestni trg 5, 1000 Ljubljana, Slovenia</address>
+<script type="module">
+import { freeSlots } from './booking.mjs';
+for (const slot of freeSlots(['10:00', '13:00'])) {
+  const li = document.createElement('li');
+  li.textContent = slot;
+  document.getElementById('slots').append(li);
+}
+</script>
+<form id="ask">
+  <label for="q">Ask a question</label>
+  <input id="q" maxlength="300" required>
+  <button>Ask</button>
+</form>
+<p id="answer" role="status"></p>
+<script type="module">
+document.querySelector('#ask').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const box = document.querySelector('#answer');
+  box.textContent = 'One moment...';
+  try {
+    const res = await fetch('/ask?q=' + encodeURIComponent(document.querySelector('#q').value));
+    box.textContent = res.ok ? await res.text() : 'Please call us.';
+  } catch { box.textContent = 'Please call us.'; }
+});
+</script>
+</body>
+</html>
