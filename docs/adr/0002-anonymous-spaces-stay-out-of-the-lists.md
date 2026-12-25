@@ -1,6 +1,6 @@
 # 0002. Anonymous spaces open by their link and stay out of the lists
 
-Date: 2026-12-25. Status: proposed. For [#417](https://github.com/flisk-sh/pages/issues/417).
+Date: 2026-12-25. Status: accepted by the owner on 2026-12-25. For [#417](https://github.com/flisk-sh/pages/issues/417).
 
 ## Context
 
@@ -26,5 +26,6 @@ still list them, so an advert gets links from our site for free. Pages is not fo
 ## Consequences
 
 - An honest anonymous page is also harder to find. Its address works as before.
-- A tool that waits for a new space by reading `spaces.json` does not see an anonymous one. The `pages` command publishes under a
-  GitHub name, so it is not affected.
+- A tool that looks for an anonymous space in `spaces.json` does not find it. `pages publish --wait` did that for an update, so it now
+  reads the version from the page itself. Until that version is on npm, the installed command waits five minutes and then says the
+  page is not live yet, although it is.

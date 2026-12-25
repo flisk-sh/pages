@@ -459,3 +459,48 @@ describe("home page previews", () => {
 		expect(html).not.toContain('<img src="/demo.jpg"');
 	});
 });
+
+describe("anonymous pages", () => {
+	const root = mkdtempSync(join(tmpdir(), "anon-"));
+	for (const [handle, slug] of [
+		["anon", "abcdefghjk"],
+		["sam", "notes"],
+	]) {
+		mkdirSync(join(root, handle, slug), { recursive: true });
+		writeFileSync(
+			join(root, handle, slug, "index.md"),
+			`# Page ${slug}\n\nHello.`,
+		);
+	}
+	const site = createApp({
+		spaces: readSpaces(root),
+		publicUrl: "https://pages.test",
+	});
+
+	it("open by their link, with a bar that links to no list", async () => {
+		const res = await site.request("/@anon/abcdefghjk/");
+		expect(res.status).toBe(200);
+		const html = await res.text();
+		expect(html).toContain("report</a>");
+		expect(html).not.toContain('href="https://pages.test/@anon/"');
+	});
+
+	for (const list of [
+		"/",
+		"/spaces.json",
+		"/llms.txt",
+		"/sitemap.xml",
+		"/sitemap-site.xml",
+	])
+		it(`are not in ${list}`, async () => {
+			const text = await (await site.request(list)).text();
+			expect(text).not.toContain("abcdefghjk");
+			expect(text).not.toContain("/@anon/");
+			if (list !== "/") expect(text).toContain("@sam/");
+		});
+
+	it("have no page or sitemap that lists them all", async () => {
+		for (const path of ["/@anon/", "/hi/@anon/", "/@anon/sitemap.xml"])
+			expect((await site.request(path)).status).toBe(404);
+	});
+});

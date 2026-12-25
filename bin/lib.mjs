@@ -179,9 +179,18 @@ export async function publishFromActions(api, slug, dir, env = process.env, fetc
 	return { url: plain(body.url), runs: plain(body.runs) };
 }
 
-/** How many versions the space has on the live site (0 when it is not there yet), from spaces.json. */
+/**
+ * How many versions the space has on the live site (0 when it is not there yet), from spaces.json. An anonymous space
+ * is not in that list, so its number is read from the bar on the page itself.
+ */
 export async function versionsOf(site, handle, slug, fetcher = fetch) {
 	try {
+		if (handle === "anon") {
+			const page = await fetcher(`${site}@anon/${slug}/?t=${Date.now()}`, { cache: "no-store" });
+			// The bar is the last thing on the page, so the last match is ours and not something the page wrote.
+			const found = page.ok ? [...(await page.text()).matchAll(/data-tip="Version (\d+)\. /g)].at(-1) : undefined;
+			return found ? Number(found[1]) : 0;
+		}
 		const res = await fetcher(`${site}spaces.json?t=${Date.now()}`, { cache: "no-store" });
 		const list = res.ok ? await res.json() : [];
 		return list.find((s) => s.handle === handle && s.slug === slug)?.versions ?? 0;

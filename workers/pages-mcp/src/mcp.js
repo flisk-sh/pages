@@ -41,7 +41,7 @@ TOOLS.push(
   {
     name: "publish_page",
     description:
-      "Publish a Markdown page as a free public link, without an account: https://pages.flisk.si/@anon/<id>/, live in about two minutes. Anyone can read it and it is listed on the public @anon page, so publish only what the user wants public and confirm with them first unless they asked you to publish. Markdown only (an HTML page needs a GitHub sign-in: see how_to_put_page_online). Up to 40 KB. The answer holds the link and a key: give the user both and tell them to keep the key, which is the only way to update or remove the page.",
+      "Publish a Markdown page as a free public link, without an account: https://pages.flisk.si/@anon/<id>/, live in about two minutes. Anyone with the link can read it, and its source is public on GitHub, though none of our lists shows it, so publish only what the user wants public and confirm with them first unless they asked you to publish. Markdown only (an HTML page needs a GitHub sign-in: see how_to_put_page_online). Up to 40 KB. The answer holds the link and a key: give the user both and tell them to keep the key, which is the only way to update or remove the page.",
     inputSchema: {
       type: "object",
       properties: { markdown: { type: "string", minLength: 1, maxLength: MAX_MARKDOWN_BYTES, description: "The page, as Markdown. The first heading becomes its title." } },

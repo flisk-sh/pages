@@ -123,7 +123,8 @@ export const SECURITY_HEADERS: Record<string, string> = {
 
 export function createApp(options: AppOptions = {}) {
 	const served = options.spaces ?? [];
-	// Shared pages open by their link but are never listed: not on a home page, a handle, spaces.json or the sitemap.
+	// Shared and anonymous pages open by their link but are never listed: not on a home page, a handle, spaces.json,
+	// llms.txt or the sitemaps.
 	const spaces = served.filter((s) => !s.unlisted);
 	const handles = byHandle(spaces);
 	const servedBy = byHandle(served);
