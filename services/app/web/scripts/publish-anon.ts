@@ -171,8 +171,9 @@ async function main() {
 			? `${p.owner}/cv`
 			: `anon/${p.id}`;
 	const branch = `space/${handle}`;
+	// ls-remote fails when origin cannot be asked, so an empty answer really means there is no such space.
 	let parent = "";
-	try {
+	if (run(["ls-remote", "origin", `refs/heads/${branch}`])) {
 		run([
 			"fetch",
 			"--no-tags",
@@ -180,10 +181,15 @@ async function main() {
 			`+refs/heads/${branch}:refs/pages/anon`,
 		]);
 		parent = run(["rev-parse", "refs/pages/anon"]);
-	} catch {}
+	}
 
 	if (p.op === "publish" && parent)
 		throw new Error(`refused: ${branch} already exists`);
+	// A delete sent twice (the button pressed again before the page is gone) has nothing left to do.
+	if (p.op === "delete" && !parent) {
+		console.log(`@${handle} is already gone`);
+		return;
+	}
 	if (!signedIn && p.op !== "publish") {
 		if (!parent) throw new Error(`refused: no space ${p.id}`);
 		if (hashIn(run(["log", "-1", "--format=%B", parent])) !== p.hash)
