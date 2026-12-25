@@ -30,6 +30,7 @@ import {
 	waitLive,
 	waitVersion,
 } from "../../../../bin/lib.mjs";
+import { bar, type Space } from "../src/spaces";
 
 const CLI = join(import.meta.dir, "..", "..", "..", "..", "bin", "pages.mjs");
 const tmp = () => mkdtempSync(join(tmpdir(), "pages-cli-test-"));
@@ -223,9 +224,15 @@ describe("pages publish, end to end", () => {
 					body: await req.text(),
 				});
 				const id = "abcdefghjk";
-				if (path === "/spaces.json") {
+				if (path === `/@anon/${id}/`) {
 					const versions = 1 + seen.filter((r) => r.method === "PUT").length;
-					return Response.json([{ handle: "anon", slug: id, versions }]);
+					return new Response(
+						bar("https://pages.test", {
+							handle: "anon",
+							slug: id,
+							versions,
+						} as unknown as Space),
+					);
 				}
 				return Response.json(
 					{
@@ -302,7 +309,10 @@ describe("pages publish, end to end", () => {
 		const r = await cli("publish", file, "--wait");
 		expect(r.out).toContain("Waiting for the new version to be live");
 		expect(r.out).toContain("Live now");
-		expect(seen.at(-1)).toMatchObject({ method: "GET", path: "/spaces.json" });
+		expect(seen.at(-1)).toMatchObject({
+			method: "GET",
+			path: "/@anon/abcdefghjk/",
+		});
 		// The other tests share this key store: leave it as it was.
 		await cli("remove", file);
 	});
