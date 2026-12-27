@@ -304,7 +304,8 @@ export function createApp(options: AppOptions = {}) {
 				markdownPage(readFileSync(join(s.dir, "index.md"), "utf8"), base, s),
 			);
 		if (
-			inside.startsWith("..") ||
+			inside === ".." ||
+			inside.startsWith(`..${sep}`) ||
 			isAbsolute(inside) ||
 			!existsSync(file) ||
 			!statSync(file).isFile()

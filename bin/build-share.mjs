@@ -2,7 +2,7 @@
 // so anyone can check the file they have matches this release. Run: node bin/build-share.mjs [out.html]
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -34,7 +34,7 @@ ${code}
 const root = resolve(here, "..");
 const out = resolve(root, process.argv[2] ?? join("dist", "pages-share-offline.html"));
 const inside = relative(root, out);
-if (!inside || inside.startsWith("..") || isAbsolute(inside)) {
+if (!inside || inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
 	console.error(`Refusing to write ${out}: it is outside ${root}`);
 	process.exit(2);
 }
