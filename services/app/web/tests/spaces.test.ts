@@ -389,6 +389,22 @@ describe("the bar's source link", () => {
 	});
 });
 
+describe("the way to a person's other pages (docs/adr/0004)", () => {
+	const text = (s: Space) =>
+		/has published">([^<]*)<\/a>/.exec(bar("https://pages.test", s))?.[1];
+	it("counts the other listed pages, and never one that is private", () => {
+		const listed = spaces.filter((s) => s.handle === "sam" && !s.unlisted);
+		expect(listed.length).toBe(2);
+		for (const s of listed) expect(text(s)).toBe("1 more by @sam");
+	});
+	it("says only the name on a private page, and when there is nothing more", () => {
+		const locked = spaces.find((s) => s.locked) as Space;
+		expect(locked.more).toBe(2);
+		expect(text(locked)).toBe("@sam");
+		expect(text({ ...(spaces[0] as Space), more: 0 })).toBe("@sam");
+	});
+});
+
 describe("bar visibility badge", () => {
 	it("says public for a normal page and private for a locked one", () => {
 		const pub = bar("https://pages.test", spaces[0] as Space);
