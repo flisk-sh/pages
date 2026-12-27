@@ -17,9 +17,10 @@ import { esc, faqJsonLd, head, type PageMeta } from "./seo";
 import { FONT_LINK, SITE } from "./site";
 import { links, type Space, spacePath } from "./spaces";
 
-// The language picker closes on Escape and on a click outside it. That needs a little script on every page, so it is
+// The language picker closes on Escape and on a click outside it, and keeps the clicked language for every flisk.si site
+// (flisk-sh/.github ADR 0017; the older cookie of this host goes first). That needs a little script on every page, so it is
 // allowed by its hash in each page's policy (English pages also keep DETECT's hash).
-export const PICK_JS = `(function(){var d=document.querySelector("details.lang");if(!d)return;d.addEventListener("keydown",function(e){if(e.key==="Escape"&&d.open){d.open=false;d.querySelector("summary").focus()}});document.addEventListener("click",function(e){if(d.open&&!d.contains(e.target))d.open=false})})()`;
+export const PICK_JS = `(function(){var d=document.querySelector("details.lang");if(!d)return;d.addEventListener("keydown",function(e){if(e.key==="Escape"&&d.open){d.open=false;d.querySelector("summary").focus()}});document.addEventListener("click",function(e){if(d.open&&!d.contains(e.target))d.open=false;var a=e.target.closest&&e.target.closest("details.lang a[hreflang]");if(!a)return;var s=/(^|\\.)flisk\\.si$/.test(location.hostname);if(s)document.cookie="flisk_lang=; Path=/; Max-Age=0";document.cookie="flisk_lang="+a.getAttribute("hreflang")+"; Path=/; Max-Age=31536000; SameSite=Lax"+(s?"; Domain=.flisk.si":"")+(location.protocol==="https:"?"; Secure":"")})})()`;
 const PICK_HASH = `'sha256-${createHash("sha256").update(PICK_JS).digest("base64")}'`;
 
 /** The short label on the header pill: the language's code, in capitals. */
@@ -173,8 +174,8 @@ function layout(
 	const root = rootOf(base);
 	const lang = meta.lang ?? DEFAULT_LANG;
 	const t = COPY[lang];
-	// The header picker: one row per language the site serves. Going back to English asks the English page to remember
-	// the choice (?lang=en). The picker is a details element, so it works without script; PICK_JS adds Escape and outside clicks.
+	// The header picker: one row per language the site serves. Going back to English names it (?lang=en), so the
+	// English page stays even where cookies are off. The picker is a details element, so it works without script; PICK_JS adds Escape and outside clicks.
 	const rows = LANGS.map((l) => {
 		const target = meta.alt?.[l] ?? langPath(l, "");
 		const href = `${root}/${target}${l === DEFAULT_LANG && lang !== DEFAULT_LANG ? "?lang=en" : ""}`;
@@ -183,6 +184,8 @@ function layout(
 	const picker = `<details class="lang"><summary aria-label="Language"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg><span lang="${lang}">${SHORT[lang]}</span></summary><ul class="lang-menu">${rows}</ul></details>`;
 	const home = `${root}/${langPath(lang, "")}`;
 	const about = `${root}/${langPath(lang, "about")}`;
+	// On the home page itself a section link only scrolls, whatever else is in the address.
+	const here = meta.path === langPath(lang, "") ? "" : home;
 	return `<!doctype html><html lang="${lang}"><head>
 <meta http-equiv="Content-Security-Policy" content="${policy}">
 ${head(base, meta)}
@@ -191,7 +194,7 @@ ${lang === DEFAULT_LANG ? `<script>${DETECT}</script>\n` : ""}${FONT_LINK}<style
 ${body}
 </main>
 <footer><div class="wrap">
-<div class="row"><a class="brand" href="${home}"><img src="${root}/icon.svg" alt="" width="24" height="24">${esc(SITE.name)}<span>.flisk.si</span></a><nav aria-label="${esc(t.navLabel)}"><a href="${home}#spaces">${esc(t.navSpaces)}</a><a href="${home}#how">${esc(t.navHow)}</a><a href="${about}">${esc(t.navFaq)}</a><a href="${SITE.repo}">GitHub</a><a href="${root}/report">Report a page</a><a href="${root}/privacy">Privacy</a>${picker}</nav></div>
+<div class="row"><a class="brand" href="${home}"><img src="${root}/icon.svg" alt="" width="24" height="24">${esc(SITE.name)}<span>.flisk.si</span></a><nav aria-label="${esc(t.navLabel)}"><a href="${here}#spaces">${esc(t.navSpaces)}</a><a href="${here}#how">${esc(t.navHow)}</a><a href="${about}">${esc(t.navFaq)}</a><a href="${SITE.repo}">GitHub</a><a href="${root}/report">Report a page</a><a href="${root}/privacy">Privacy</a>${picker}</nav></div>
 <p>${t.footerHtml(`<a href="${SITE.repo}">${SITE.repoSlug}</a>`)}</p>
 <p>${t.madeByHtml(`<a href="${SITE.author.url}">${esc(SITE.author.name)}</a>`, `<a href="${about}">${esc(t.navFaq)}</a>`, `<a href="${root}/spaces.json">spaces.json</a>`)}</p>
 <div class="badge"><a href="https://devhunt.org/tool/pages" target="_blank" rel="noopener" title="Pages on DevHunt"><img src="https://devhunt.org/badge/pages.svg" alt="Pages - Featured on DevHunt" width="220" height="54" loading="lazy"></a></div></div></footer>
