@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How Cogito streams thinking</title>
-<meta name="description" content="A joke about renaming loading to thinking, the small stream format we made from it, and a straight answer on whether it is bullshit.">
-<meta name="claude:search" content="An article on the small cogito stream format, with a frame-by-frame player and a plain verdict on what it does and does not do.">
+<title>Thinking, one line at a time</title>
+<meta name="description" content="How cogito streams what an AI is doing and then its answer: broken chunks, frames, cut streams and a reader you can try to break.">
+<meta name="claude:search" content="An interactive article on the cogito stream format: why reading chunks breaks, how frames work, how to notice a cut stream, and an editor that runs the real reader.">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&family=Red+Hat+Mono&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#070f26);--ink:light-dark(#111a33,#e8edfb);--mute:light-dark(#525c78,#a6b0cc);--band:light-dark(#0b1f4b,#0d1a3d);--panel:light-dark(#eef1f8,#111c3c);--hot:light-dark(#c60c4f,#ff5c9a);--line:light-dark(#d5dbea,#27345c)}
@@ -19,69 +19,253 @@ figure{margin:20px 0;background:var(--panel);border-radius:12px;padding:16px;col
 button{font:600 15px "Red Hat Text",system-ui,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0}.two>div{background:var(--bg);border-radius:8px;padding:12px}
-#wire{height:250px;overflow:auto;font-size:13px;line-height:1.7}#wire div{white-space:nowrap}#wire .now{color:var(--hot);font-weight:600}
-#state{color:var(--hot);font:700 24px "Red Hat Display",sans-serif}
-input[type=range]{width:100%;height:44px;accent-color:var(--hot)}
+textarea{width:100%;min-height:190px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);line-height:1.6;resize:vertical}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot)}label{font-weight:600}
 table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.lines{max-height:300px;overflow:auto;position:relative}.lines button{display:block;width:100%;min-height:32px;padding:3px 8px;border:0;border-radius:6px;background:none;text-align:left;font:13px/1.6 "Red Hat Mono",ui-monospace,monospace;overflow-wrap:anywhere;opacity:.45}.lines button.on{opacity:1}.lines button.now{background:var(--hot);color:var(--bg)}
+@media(pointer:coarse){.lines button{min-height:44px}}
+.state{color:var(--hot);font:700 24px "Red Hat Display",sans-serif;margin:8px 0}.say{min-height:3.2em;margin:8px 0}.mean{font-size:15px;min-height:4.8em;margin:12px 0 0}
+.bytes{font-size:13px;line-height:2;overflow-wrap:anywhere;max-height:220px;overflow:auto}.bytes span{padding:2px 0;border-right:2px solid var(--hot)}.bytes span:nth-child(even){background:var(--panel)}
+.good{color:light-dark(#0a7044,#5fdc9f)}.bad{color:var(--hot)}.good,.bad{font-weight:600}
+ol li{margin:6px 0}
+:is(button,input,textarea,a):focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 </style></head><body>
 <header>
-<h1>Is our "thinking…" protocol bullshit?</h1>
-<p>It started with a joke:</p>
+<h1>Thinking, one line at a time</h1>
+<p>Everything here started with a joke:</p>
 <a class="tweet" href="https://x.com/forgebitz/status/1963921086392729692"><img src="tweet.png" width="1192" height="271" alt="Klaas, @forgebitz, 5 September 2025: i changed all our &quot;loading...&quot; states to &quot;thinking..&quot; we are an agentic AI startup now. 187 replies, 703 reposts, 9.8K likes."></a>
-<p>We made a "protocol" out of it and called it cogito. Short answer: as an invention, yes, it is bullshit. As a small piece of plumbing it does one real job.</p>
+<p>Funny, and a fair hit: our own chat says "Thinking…" too. So what would a server have to send for that word to be true?</p>
 </header>
 <main>
-<h2>The one job</h2>
-<p>You ask an AI something and it takes twenty seconds. With cogito the server sends one line at a time: what it is doing now, then the answer. Any program can read those lines without knowing anything about the app behind them. Press play.</p>
+<p>Say you ask a shop's assistant: <em>can I return shoes I wore once?</em> The answer takes twenty seconds. During those seconds the server knows a lot. It is reading the question, then searching the return policy, then writing. You see three dots.</p>
+<p><strong>cogito</strong> is a small way to send that along: one web request, and an answer that comes back as one line of JSON at a time. This post builds it from nothing. Each step breaks first, and you get to break it.</p>
+
+<h2>The plan</h2>
+<p>We want to turn a stream of bytes into two things a person can see: what the server is doing, and the answer so far.</p>
+<ol>
+<li>Cut the bytes into lines, wherever the network happened to cut them.</li>
+<li>Give every line one job, so status never ends up inside the answer.</li>
+<li>Fold the lines, one by one, into what is on the screen.</li>
+<li>Notice when the stream was cut off.</li>
+<li>Write the server and the reader.</li>
+</ol>
+
+<h2>Background: the network does not know what a line is</h2>
+<p>Our format puts one JSON object on each line. Reading that sounds easy: take what arrives, split it at line breaks, parse. It works on your laptop.</p>
+<p>But a server sends lines and the network delivers <em>chunks</em>. A chunk can end in the middle of a word, or in the middle of 👟, which is four bytes long. Drag the slider to choose how many bytes arrive at once.</p>
+<figure>
+<label for="size">Bytes in each chunk: <span id="sizeN"></span></label>
+<input id="size" type="range" min="1" max="200" value="23">
+<div class="bytes mono" id="bytes"></div>
+<div class="two"><div><strong>Parse every chunk</strong><p id="naive"></p></div><div><strong>Keep the unfinished end</strong><p id="kept"></p></div></div>
+<figcaption>Each pink line is the end of a chunk. A � is half a character. Drag far right and both readers work, which is how this bug gets shipped.</figcaption>
+</figure>
+<p>The fix is one variable. Keep whatever comes after the last line break, and put it in front of the next chunk:</p>
+<pre>buf += decoder.decode(chunk, { stream: true });
+while ((i = buf.indexOf("\n")) >= 0) {
+  yield buf.slice(0, i);   // a whole line
+  buf = buf.slice(i + 1);  // the rest waits
+}</pre>
+<p><code>stream: true</code> does the same for half a shoe: the decoder holds on to it until the other bytes come.</p>
+
+<h2>Step 1: just send text</h2>
+<p>Now we have whole lines. The simplest server sends the status as text and then the answer as text:</p>
+<pre>Thinking…
+Searching the return policy…
+Yes, within 14 days.</pre>
+<p>A person can read that. A program cannot: which line is the answer? If the answer itself says "Searching…", you are stuck. We need to say what each line is <em>for</em>.</p>
+
+<h2>Step 2: one line, one job</h2>
+<p>So every line becomes a tiny object, and its key says what it is. We call it a frame. <code>{"s":"searching"}</code> is a state. <code>{"t":" 14"}</code> is a piece of text.</p>
+<p>Tap any line, or press play, and see what a program knows at that moment.</p>
 <figure>
 <div class="row"><button id="play">Play</button><button id="step">Next line</button><span id="count" class="mono"></span></div>
-<input id="scrub" type="range" min="1" value="1" aria-label="Line">
-<div class="two"><div><strong>What the server sends</strong><div id="wire" class="mono"></div></div>
-<div><strong>What a program can show</strong><p id="state"></p><p id="answer"></p></div></div>
-<figcaption>These lines come out of the code chat uses, for a made-up list of events. The speed of playback is invented. Lines starting with <code>x</code> are chat's private notes; others can skip them.</figcaption>
+<div class="two"><div><strong>What the server sends</strong><div class="lines" id="lines"></div></div>
+<div><strong>What you see</strong><p class="state" id="state"></p><p class="say" id="answer"></p><p class="mean" id="mean"></p></div></div>
+<figcaption>A made-up shop and a made-up speed. The frames are real cogito.</figcaption>
 </figure>
-<p>This is the whole reading side:</p>
-<pre>for await (const f of cogito("/v1/cogito", { messages })) {
-  if (f.s) setStatus(f.s);             // "thinking", "writing"
-  if (f.t) answer += f.t;              // text as it is written
-  if (f.a !== undefined) answer = f.a; // the finished answer
+<p>Look at the line that starts with <code>a</code>. The model first wrote "30 days", and the server checked it against the policy. With <code>t</code> alone you can only add words. <code>a</code> carries the whole answer and replaces everything before it.</p>
+
+<h2>Step 3: the screen is a fold</h2>
+<p>There is a nice shape hiding here. What you see after line 8 depends only on what you saw after line 7, and on line 8:</p>
+<pre>screen = step(screen, frame)
+
+function step(now, f) {
+  if (f.s) return { ...now, state: f.s };
+  if (f.t) return { ...now, answer: now.answer + f.t };
+  if (f.a !== undefined) return { ...now, answer: f.a };
+  return now;  // a line we don't know changes nothing
 }</pre>
-<div class="scroll"><table><tr><th>Line</th><th>Meaning</th></tr>
-<tr><td><code>h</code></td><td>Hello, always first</td></tr>
+<p>That is why you could jump to any line above: the page starts from an empty screen and folds up to the line you tapped. No other memory is needed.</p>
+<p>The last line of <code>step</code> matters as much as the others. A reader skips what it does not know, so a server can add new lines without breaking old readers.</p>
+
+<h2>Step 4: is it done, or did it die?</h2>
+<p>The connection closes. Was that the end of the answer, or did the server crash in the middle of a sentence? From the outside both look the same. Cut the stream somewhere and compare.</p>
+<figure>
+<label for="cut">The connection drops after line <span id="cutN"></span></label>
+<input id="cut" type="range" min="1">
+<div class="two"><div><strong>A reader that waits for the close</strong><p id="trust"></p></div><div><strong>The cogito reader</strong><p id="strict"></p></div></div>
+<figcaption>The reader on the right is the one from the repository, running in this page.</figcaption>
+</figure>
+<p>"Yes, within" is not a return policy. So the last line must always be <code>d</code> for done or <code>e</code> for error. If neither came, the answer is not whole, and the reader says so. We learned this one from our own chat: a run that crashed there used to just stop.</p>
+
+<h2>Step 5: write it</h2>
+<p>All the lines there are:</p>
+<div class="scroll"><table><tr><th>Line</th><th>Job</th></tr>
+<tr><td><code>h</code></td><td>Hello. Always first</td></tr>
 <tr><td><code>s</code>, <code>p</code></td><td>What it is doing; one step of the work</td></tr>
 <tr><td><code>t</code>, <code>a</code></td><td>A piece of the answer; the whole answer</td></tr>
-<tr><td><code>r</code>, <code>u</code>, <code>x</code></td><td>Reasoning, token counts, the app's own notes</td></tr>
-<tr><td><code>d</code>, <code>e</code></td><td>Done, or failed. One of them is always last, or the stream was cut</td></tr></table></div>
-<h2>Why it is not much</h2>
-<p>Nothing here is new. A line of JSON per event is an old trick, and <a href="https://docs.ag-ui.com/concepts/events">AG-UI</a> already does this with more event types and more people behind it. cogito does not make a model faster or smarter. Its status is only as honest as the server sending it. Our own chat page hardly uses it: it still writes its "Thinking…" label from its private notes.</p>
-<h2>How we found out how much of it was air</h2>
-<p>We wrote an article praising it, then ran the code. A program that knew only cogito could not read some finished answers from our own chat: they sat in the private notes. A crashed run never said it had ended. The repository offered a binary format, a fallback system and compression that our own sites did not use, some of it broken.</p>
-<p>So the answer got its own line, every run now ends with <code>d</code> or <code>e</code>, and the unused parts are deleted. What is left fits on <a href="https://github.com/flisk-sh/cogito/blob/main/SPEC.md">one page</a>.</p>
-<h2>Do not take our word for it</h2>
-<p>This needs git and <a href="https://bun.sh">Bun</a>. The first part runs our tests. The second starts the demo server, which has a fake model, so there is no key to get.</p>
-<pre>git clone https://github.com/flisk-sh/cogito &amp;&amp; cd cogito
-bun test client server examples
+<tr><td><code>r</code>, <code>u</code>, <code>x</code></td><td>Reasoning; token counts; the app's own notes</td></tr>
+<tr><td><code>d</code>, <code>e</code></td><td>Done; failed. One of them is always last</td></tr></table></div>
+<p>The server. The helper writes the first and the last line, also when your code throws:</p>
+<pre>return cogitoResponse(req, async (emit) =&gt; {
+  emit({ s: "searching" });
+  const policy = await findPolicy();
+  emit({ s: "writing" });
+  for await (const word of model(policy)) emit({ t: word });
+});</pre>
+<p>And the reader:</p>
+<pre>for await (const f of cogito("/v1/cogito", { messages })) {
+  if (f.s) setStatus(f.s);
+  if (f.t) answer += f.t;
+  if (f.a !== undefined) answer = f.a;
+}</pre>
 
+<h2>Now break it</h2>
+<p>Here is a stream you can edit. Every key you press sends it through the real reader. Try to make it show a wrong answer without complaining.</p>
+<figure>
+<div class="row"><button data-try="hello">Forget the hello</button><button data-try="end">Forget the end</button><button data-try="new">Invent a line</button><button data-try="error">Crash</button><button data-try="">Start again</button></div>
+<p><label for="edit">The stream</label></p>
+<textarea id="edit" class="mono" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div aria-live="polite"><p class="state" id="eState"></p><p id="eAnswer"></p><p id="eVerdict"></p></div>
+</figure>
+
+<h2>Just some thoughts</h2>
+<p>None of this is specific to AI. A long export or a video job could send the same lines. JSON on lines is an old idea, and <a href="https://docs.ag-ui.com/concepts/events">AG-UI</a> does this job with more kinds of events and ready-made tools. Pick that if you want the tools. Pick cogito if you want something you can read with <code>curl</code> and hold in your head.</p>
+<p>It has one limit no format can fix. <code>{"s":"thinking"}</code> is as true as the server that sends it. If yours sends it and then sleeps for three seconds, you have rebuilt the joke. Ours is not finished either: our chat sends these lines, but its own page still takes its "Thinking…" from an older private format.</p>
+
+<h2>Run it yourself</h2>
+<p>You need git and <a href="https://bun.sh">Bun</a>. The model is fake, so there is no key to get.</p>
+<pre>git clone https://github.com/flisk-sh/cogito &amp;&amp; cd cogito
 bunx wrangler dev
+
 # in a second terminal
 curl -N localhost:8787/v1/cogito \
   -H 'content-type: application/json' \
   -d '{"messages":[{"role":"user","content":"hi"}]}'</pre>
-<p>If the first line is not <code>h</code>, or the last is not <code>d</code> or <code>e</code>, this page is wrong. <a href="https://github.com/flisk-sh/cogito/issues">Tell us</a> and we will fix it.</p>
-<h2>Should you use it?</h2>
-<p>If you want tools that already understand your stream, use AG-UI or your model provider's format. If you want something you can read with <code>curl</code> and parse in a few lines, this is fine. It is at <a href="https://github.com/flisk-sh/cogito">github.com/flisk-sh/cogito</a>.</p>
+<p>You will see the lines come in one by one. The whole format is <a href="https://github.com/flisk-sh/cogito/blob/main/SPEC.md">one page</a>, and the code is at <a href="https://github.com/flisk-sh/cogito">github.com/flisk-sh/cogito</a>. If you broke the reader above, <a href="https://github.com/flisk-sh/cogito/issues">tell us how</a>.</p>
 </main>
 <script>{
-const $=i=>document.getElementById(i),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-const F=["{\"h\":{\"v\":1,\"id\":\"r_demo\",\"lvl\":1,\"ret\":\"logged\",\"fmt\":\"ndjson\"}}","{\"s\":\"thinking\"}","{\"x\":{\"type\":\"thinking\"}}","{\"s\":\"searching\"}","{\"x\":{\"type\":\"search\",\"query\":\"cogito\"}}","{\"s\":\"writing\"}","{\"t\":\"Cogito\"}","{\"t\":\" shows\"}","{\"t\":\" what\"}","{\"t\":\" the\"}","{\"t\":\" server\"}","{\"t\":\" is\"}","{\"t\":\" doing.\"}","{\"a\":\"Cogito shows what the server is doing.\"}","{\"x\":{\"type\":\"answer\",\"text\":\"Cogito shows what the server is doing.\"}}","{\"d\":1,\"ms\":4200}"];
-let at=F.length,timer;
-const show=()=>{const fs=F.slice(0,at).map(JSON.parse);$('wire').innerHTML=F.slice(0,at).map((l,i)=>`<div class="${i==at-1?'now':''}">${esc(l)}</div>`).join('');$('wire').scrollTop=1e4;
-let a='';for(const f of fs){if(f.t)a+=f.t;if(f.a!==undefined)a=f.a}
-const s=fs.filter(f=>f.s).pop();$('state').textContent=fs.some(f=>f.d)?'done':s?s.s+'…':'connected';$('answer').textContent=a;$('count').textContent=`${at} / ${F.length}`;$('scrub').value=at};
-$('scrub').max=F.length;
-const stop=()=>{clearInterval(timer);timer=0;$('play').textContent='Play'};
-$('play').onclick=()=>{if(timer)return stop();if(at>=F.length)at=1;$('play').textContent='Pause';show();timer=setInterval(()=>{if(at>=F.length)return stop();at++;show()},450)};
-$('step').onclick=()=>{stop();at=at%F.length+1;show()};
-$('scrub').oninput=e=>{stop();at=+e.target.value;show()};
+// client/cogito.mjs, copied as it is. client/article.test.mjs fails when the two differ.
+const COGITO_TYPE = "application/vnd.flisk.cogito+ndjson";
+
+// Read with getReader(): Safari before 27 cannot `for await` a response body.
+async function* lines(body) {
+  const reader = body.getReader(), dec = new TextDecoder();
+  let buf = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      buf += done ? dec.decode() + "\n" : dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 1); if (l.trim()) yield l; }
+      if (done) return;
+    }
+  } finally { reader.cancel().catch(() => {}); }
+}
+
+async function* cogito(url, body, { level = 1, fetchImpl = fetch, signal, headers = {} } = {}) {
+  const res = await fetchImpl(url, { method: "POST", signal, body: JSON.stringify(body),
+    headers: { ...headers, "content-type": "application/json", accept: COGITO_TYPE, "cogito-level": String(level) } });
+  if (!res.ok) throw new Error(`cogito: HTTP ${res.status}`);
+  if (!(res.headers.get("content-type") || "").startsWith(COGITO_TYPE)) throw new Error("cogito: the server did not answer with cogito");
+  let first = true;
+  for await (const line of lines(res.body)) {
+    const frame = JSON.parse(line);
+    if (first && !frame.h) throw new Error("cogito: the first frame is not hello");
+    first = false;
+    yield frame;
+    if (frame.d || frame.e) return;
+  }
+  throw new Error("cogito: stream ended without a done frame");
+}
+// end of client/cogito.mjs
+
+const $ = (i) => document.getElementById(i);
+const F = [{ h: { v: 1, id: "r_shoes", lvl: 1, ret: "none" } }, { s: "thinking" }, { s: "searching" }, { p: "policy", st: "run", l: "Reading the return policy" }, { p: "policy", st: "ok", l: "Reading the return policy" }, { s: "writing" }, { t: "Yes," }, { t: " within" }, { t: " 30" }, { t: " days." }, { a: "Yes, within 14 days. Worn once is fine. 👟" }, { u: [212, 14] }, { d: 1 }];
+const L = F.map((f) => JSON.stringify(f));
+const MEAN = {
+  h: "Hello: the version, an id for this run, and what the server says it keeps. Here: none.",
+  s: "The state. This is the word to show while you wait.",
+  p: "One step of the work, with a label. It says run, then ok or err.",
+  t: "A piece of the answer. Add it to the end.",
+  a: "The whole answer. It replaces the pieces: 30 became 14.",
+  u: "Tokens in and out. Skip it, or show what the answer cost.",
+  d: "Done. The answer is whole.",
+};
+const step = (now, f) => f.s ? { ...now, state: f.s + "…" } : f.t ? { ...now, answer: now.answer + f.t } : f.a !== undefined ? { ...now, answer: f.a } : f.d ? { ...now, state: "done" } : f.e ? { ...now, state: "failed" } : now;
+const EMPTY = { state: "connected", answer: "" };
+const say = (el, kind, text) => { el.replaceChildren(); const b = document.createElement("span"); b.className = kind; b.textContent = text; el.append(b); };
+
+// Sends text through the real reader in chunks of `size` bytes, and folds what comes out.
+async function read(text, size = 64) {
+  const bytes = new TextEncoder().encode(text);
+  const body = new ReadableStream({ start(c) { for (let i = 0; i < bytes.length; i += size) c.enqueue(bytes.slice(i, i + size)); c.close(); } });
+  let now = EMPTY, n = 0, error;
+  try { for await (const f of cogito("", {}, { fetchImpl: async () => new Response(body, { headers: { "content-type": COGITO_TYPE } }) })) { n++; now = step(now, f); if (f.e) error = "the server said: " + f.e.m; } }
+  catch (e) { error = e instanceof SyntaxError ? "line " + (n + 1) + " is not JSON" : e.message.replace("cogito: ", ""); }
+  return { ...now, n, error };
+}
+// Only the newest result of each figure is shown.
+const latest = {};
+const only = async (key, work, show) => { const me = (latest[key] = {}); const r = await work; if (latest[key] === me) show(r); };
+
+// 1. chunks
+const CH = [F[0], F[2], F[5], { t: "Yes 👟" }, F[12]].map((f) => JSON.stringify(f)), chText = CH.join("\n") + "\n", chBytes = new TextEncoder().encode(chText);
+$("size").max = chBytes.length;
+const chunks = () => {
+  const size = +$("size").value, parts = [];
+  for (let i = 0; i < chBytes.length; i += size) parts.push(new TextDecoder().decode(chBytes.slice(i, i + size)));
+  $("sizeN").textContent = size;
+  $("bytes").replaceChildren(...parts.map((p) => { const e = document.createElement("span"); e.textContent = p.replaceAll("\n", "↵"); return e; }));
+  let ok = 0, broken = 0;
+  for (const p of parts) for (const l of p.split("\n")) if (l.trim()) try { const f = JSON.parse(l); if (f && typeof f === "object") ok++; else broken++; } catch { broken++; }
+  say($("naive"), broken ? "bad" : "good", `${ok} of ${CH.length} lines read` + (broken ? `, ${broken} broken ${broken === 1 ? "piece" : "pieces"}` : ""));
+  only("chunks", read(chText, size), (r) => say($("kept"), r.error ? "bad" : "good", `${r.n} of ${CH.length} lines read`));
+};
+$("size").oninput = chunks; chunks();
+
+// 2. frames
+let at = 6, timer;
+$("lines").append(...L.map((l, i) => { const b = document.createElement("button"); b.textContent = l; b.onclick = () => { stop(); at = i + 1; show(); }; return b; }));
+function show() {
+  [...$("lines").children].forEach((b, i) => { b.className = (i < at ? "on" : "") + (i === at - 1 ? " now" : ""); if (i === at - 1) { b.setAttribute("aria-current", "step"); const box = $("lines"); if (b.offsetTop < box.scrollTop || b.offsetTop + b.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = b.offsetTop - box.clientHeight / 2; } else b.removeAttribute("aria-current"); });
+  const now = F.slice(0, at).reduce(step, EMPTY), key = Object.keys(F[at - 1])[0];
+  $("state").textContent = now.state; $("answer").textContent = now.answer; $("count").textContent = `${at} / ${F.length}`;
+  $("mean").textContent = key + ": " + MEAN[key];
+}
+function stop() { clearInterval(timer); timer = 0; $("play").textContent = "Play"; }
+$("play").onclick = () => { if (timer) return stop(); if (at >= F.length) at = 0; at++; show(); $("play").textContent = "Pause"; timer = setInterval(() => { if (at >= F.length) return stop(); at++; show(); }, 700); };
+$("step").onclick = () => { stop(); at = at % F.length + 1; show(); };
 show();
+
+// 4. the cut
+$("cut").max = F.length; $("cut").value = 8;
+const cut = () => {
+  const n = +$("cut").value, { answer } = F.slice(0, n).reduce(step, EMPTY), quoted = answer ? `“${answer}”` : "(no answer)";
+  $("cutN").textContent = `${n} of ${F.length}`;
+  $("trust").textContent = quoted + " Finished!";
+  only("cut", read(L.slice(0, n).join("\n") + "\n"), (r) => say($("strict"), r.error ? "bad" : "good", r.error ? `${quoted} Not whole: ${r.error}.` : `${quoted} Finished.`));
+};
+$("cut").oninput = cut; cut();
+
+// 6. the editor
+const START = [F[0], F[1], F[5], { t: "Yes, within 14 days." }, F[12]].map((f) => JSON.stringify(f));
+const TRY = { "": START, hello: START.slice(1), end: START.slice(0, -1), new: [...START.slice(0, 2), '{"smell":"old shoes"}', ...START.slice(2)], error: [...START.slice(0, 3), '{"t":"Yes, wi"}', '{"e":{"c":"internal","m":"the policy page is down"}}'] };
+const edited = () => only("edit", read($("edit").value + "\n"), (r) => {
+  $("eState").textContent = r.state; $("eAnswer").textContent = r.answer || "(no answer)";
+  say($("eVerdict"), r.error ? "bad" : "good", r.error ? "Do not trust this answer: " + r.error + "." : "A whole answer.");
+});
+$("edit").oninput = edited;
+document.querySelectorAll("[data-try]").forEach((b) => { b.onclick = () => { $("edit").value = TRY[b.dataset.try].join("\n"); edited(); }; });
+$("edit").value = START.join("\n"); edited();
 }</script></body></html>
