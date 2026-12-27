@@ -11,10 +11,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Red Hat Text"
 h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1}h1{font-size:clamp(32px,6vw,52px);margin:0 0 16px}h2{font-size:28px;margin:44px 0 12px}
 header{background:var(--band);color:#fff;padding:32px max(16px,calc(50% - 380px))}header p{max-width:60ch}
 main{max-width:792px;margin:auto;padding:0 16px 64px}
-a{color:var(--hot)}header a{color:#fff}header blockquote a{color:#c60c4f}
+a{color:var(--hot)}header a{color:#fff}
 code,pre,.mono{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:14px}code{overflow-wrap:anywhere}
 pre,.scroll{overflow-x:auto}pre{background:var(--panel);padding:14px;border-radius:8px}
-blockquote{margin:0 0 20px;background:#fff;color:#111a33;border-radius:12px;padding:16px 20px}blockquote p{font-size:20px;line-height:1.4;margin:0 0 10px}blockquote cite{font-size:14px;font-style:normal}
+.tweet{display:block;margin:0 0 20px}.tweet img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid #ffffff40}@media(max-width:600px){.tweet img{aspect-ratio:812/271;object-fit:cover;object-position:left}}.tweet:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:14px}
 figure{margin:20px 0;background:var(--panel);border-radius:12px;padding:16px;color:var(--ink)}figcaption{font-size:14px;color:var(--mute);margin-top:10px}
 button{font:600 15px "Red Hat Text",system-ui,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -27,7 +27,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
 <header>
 <h1>Is our "thinking…" protocol bullshit?</h1>
 <p>It started with a joke:</p>
-<blockquote><p>i changed all our "loading..." states to "thinking.."</p><p>we are an agentic AI startup now</p><cite>Klaas, <a href="https://x.com/forgebitz">@forgebitz</a>, 5 September 2025</cite></blockquote>
+<a class="tweet" href="https://x.com/forgebitz/status/1963921086392729692"><img src="tweet.png" width="1192" height="271" alt="Klaas, @forgebitz, 5 September 2025: i changed all our &quot;loading...&quot; states to &quot;thinking..&quot; we are an agentic AI startup now. 187 replies, 703 reposts, 9.8K likes."></a>
 <p>We made a "protocol" out of it and called it cogito. Short answer: as an invention, yes, it is bullshit. As a small piece of plumbing it does one real job.</p>
 </header>
 <main>
@@ -57,6 +57,17 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
 <h2>How we found out how much of it was air</h2>
 <p>We wrote an article praising it, then ran the code. A program that knew only cogito could not read some finished answers from our own chat: they sat in the private notes. A crashed run never said it had ended. The repository offered a binary format, a fallback system and compression that our own sites did not use, some of it broken.</p>
 <p>So the answer got its own line, every run now ends with <code>d</code> or <code>e</code>, and the unused parts are deleted. What is left fits on <a href="https://github.com/flisk-sh/cogito/blob/main/SPEC.md">one page</a>.</p>
+<h2>Do not take our word for it</h2>
+<p>This needs git and <a href="https://bun.sh">Bun</a>. The first part runs our tests. The second starts the demo server, which has a fake model, so there is no key to get.</p>
+<pre>git clone https://github.com/flisk-sh/cogito &amp;&amp; cd cogito
+bun test client server examples
+
+bunx wrangler dev
+# in a second terminal
+curl -N localhost:8787/v1/cogito \
+  -H 'content-type: application/json' \
+  -d '{"messages":[{"role":"user","content":"hi"}]}'</pre>
+<p>If the first line is not <code>h</code>, or the last is not <code>d</code> or <code>e</code>, this page is wrong. <a href="https://github.com/flisk-sh/cogito/issues">Tell us</a> and we will fix it.</p>
 <h2>Should you use it?</h2>
 <p>If you want tools that already understand your stream, use AG-UI or your model provider's format. If you want something you can read with <code>curl</code> and parse in a few lines, this is fine. It is at <a href="https://github.com/flisk-sh/cogito">github.com/flisk-sh/cogito</a>.</p>
 </main>
