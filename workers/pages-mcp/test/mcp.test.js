@@ -19,6 +19,16 @@ test("initialize names the server and offers tools only", async () => {
   assert.deepEqual(body.result.capabilities, { tools: {}, prompts: {} });
 });
 
+test("initialize answers every older version that server/discover offers, and the newest for one we do not know", async () => {
+  const ask = async (method, params) => (await (await post({ jsonrpc: "2.0", id: 1, method, params })).json()).result;
+  const { supportedVersions } = await ask("server/discover");
+  const [modern, ...older] = supportedVersions;
+  assert.equal(modern, "2026-07-28");
+  assert.deepEqual(older, ["2025-06-18", "2025-03-26", "2024-11-05"]);
+  for (const v of older) assert.equal((await ask("initialize", { protocolVersion: v })).protocolVersion, v);
+  for (const params of [{ protocolVersion: "1900-01-01" }, {}, undefined]) assert.equal((await ask("initialize", params)).protocolVersion, older[0]);
+});
+
 test("the two checking tools are read-only and publish nothing; the three writing tools say so", async () => {
   const body = await (await post({ jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
   assert.deepEqual(body.result.tools.map((t) => t.name), ["check_page", "how_to_put_page_online", "publish_page", "update_page", "remove_page"]);
