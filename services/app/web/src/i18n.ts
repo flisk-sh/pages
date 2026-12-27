@@ -1,7 +1,7 @@
 // The site's own pages in more than one language. English is the default and lives at the root (/, /about); every
 // other language lives under its code (/hi/, /hi/about). The site is static (GitHub Pages sends no headers and runs
-// no code), so there is no Accept-Language to read and the browser's language is never used: the reader picks a
-// language in the header, and a few lines of inline script on the English pages keep that choice (DETECT below).
+// no code), so there is no Accept-Language to read: a few lines of inline script on the English pages open the reader's
+// language (DETECT below), and the picker keeps what they choose.
 // Nothing user-published is translated: a space is shown exactly as its publisher wrote it, and so are llms.txt,
 // spaces.json, robots.txt and the sitemaps' addresses. tests/i18n.test.ts fails when a string exists in one language and not in the other.
 import { createHash } from "node:crypto";
@@ -27,36 +27,12 @@ export const isLang = (s: unknown): s is Lang =>
 	typeof s === "string" && (LANGS as readonly string[]).includes(s);
 
 /**
- * Which supported language an Accept-Language header, or a list of language tags, asks for first: "hi-IN,en;q=0.8"
- * is Hindi, "de,hi;q=0.7,en;q=0.5" is Hindi too (German is not offered, so the next one counts). Not used to redirect.
+ * Runs on the English pages only and opens the Hindi one for a reader who wants it: ?lang= in the address, then the choice
+ * that every flisk.si site shares (the flisk_lang cookie, flisk-sh/.github ADR 0017; an older cookie of one site comes
+ * first, so the last one counts). The browser's own languages count on the home page only, so a shared link stays what
+ * it is. Nothing is written here: only a click in the picker is a choice (PICK_JS in pages.ts). docs/adr/0003.
  */
-export function pickLang(accept: string | readonly string[] | undefined): Lang {
-	const list = Array.isArray(accept)
-		? accept
-		: String(accept ?? "")
-				.split(",")
-				.map((part) => {
-					const [tag, ...params] = part.trim().split(";");
-					const q = params
-						.map((p) => /^\s*q=([\d.]+)/.exec(p)?.[1])
-						.find(Boolean);
-					return { tag: tag as string, q: q === undefined ? 1 : Number(q) };
-				})
-				.filter((x) => x.tag && x.q > 0)
-				.sort((a, b) => b.q - a.q)
-				.map((x) => x.tag);
-	for (const tag of list) {
-		const code = tag.toLowerCase().split("-")[0];
-		if (isLang(code)) return code;
-	}
-	return DEFAULT_LANG;
-}
-
-/**
- * Runs on the English pages only. A reader who chose a language in the header picker (or opened ?lang=hi / ?lang=en)
- * keeps that choice; the browser's language is never read. The choice is kept in localStorage, nothing is sent anywhere.
- */
-export const DETECT = `(function(){var K="pages-lang",L=location,S=null;try{S=localStorage}catch(e){}var m=/[?&]lang=(en|hi)(?:&|$)/.exec(L.search),p=m&&m[1];try{if(p)S.setItem(K,p);else p=S.getItem(K)}catch(e){}if(m&&p==="en"&&history.replaceState)history.replaceState(null,"",L.pathname+L.hash);var a=document.querySelector("link[rel=alternate][hreflang=hi]");if(p==="hi"&&a)L.replace(new URL(a.href).pathname+L.hash);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[hreflang]");if(a)try{S.setItem(K,a.hreflang)}catch(x){}})})()`;
+export const DETECT = `(function(){var L=location,a=document.querySelector("link[rel=alternate][hreflang=hi]"),m=/[?&]lang=(en|hi)(?:&|$)/.exec(L.search),p=m&&m[1];if(!a)return;var to=new URL(a.href).pathname,ok=/^(en|hi)$/;if(!p)try{p=(document.cookie.match(/(?:^|;\\s*)flisk_lang=[a-z]{2}(?=;|$)/g)||[]).pop()}catch(e){}p=p&&p.slice(-2);if(!ok.test(p)&&/(^|\\/)hi\\/$/.test(to))p=(navigator.languages||[navigator.language]).map(function(l){return String(l).toLowerCase().split("-")[0]}).filter(function(l){return ok.test(l)})[0];if(p==="hi")L.replace(to+L.search+L.hash)})()`;
 /** The policy that allows exactly that script and no other inline one. */
 export const DETECT_HASH = `'sha256-${createHash("sha256").update(DETECT).digest("base64")}'`;
 
@@ -165,7 +141,7 @@ const en: Copy = {
 	navFaq: "FAQ",
 	navLabel: "Site",
 	footerHtml: (repo) =>
-		`Every space is public, free and a git branch in ${repo}. No keys, no database, no cookies.`,
+		`Every space is public, free and a git branch in ${repo}. No keys, no database, no tracking cookies.`,
 	madeByHtml: (author, faq, json) => `Made by ${author} · ${faq} · ${json}`,
 	heroHtml:
 		"<span>Your agent builds a page.</span> <span>One command makes it a link.</span>",
@@ -183,7 +159,7 @@ const en: Copy = {
 	openLabel: (title) => `Open ${title}`,
 	proofCount: (n) => `${n} pages published`,
 	proofOpen: "Open source",
-	proofPrivacy: "No cookies, no account for readers",
+	proofPrivacy: "No tracking cookies, no account for readers",
 	showSub:
 		"Each one was built by an agent and published with one command. Click any to open it.",
 	showJson: "All spaces as JSON",
@@ -292,7 +268,7 @@ const hi: Copy = {
 	navFaq: "अक्सर पूछे जाने वाले प्रश्न",
 	navLabel: "साइट",
 	footerHtml: (repo) =>
-		`हर स्पेस सार्वजनिक, मुफ़्त और ${repo} में एक git ब्रांच है। कोई कुंजी नहीं, कोई डेटाबेस नहीं, कोई कुकी नहीं।`,
+		`हर स्पेस सार्वजनिक, मुफ़्त और ${repo} में एक git ब्रांच है। कोई कुंजी नहीं, कोई डेटाबेस नहीं, कोई ट्रैकिंग कुकी नहीं।`,
 	madeByHtml: (author, faq, json) =>
 		`${author} द्वारा बनाया गया · ${faq} · ${json}`,
 	heroHtml:
@@ -311,7 +287,7 @@ const hi: Copy = {
 	openLabel: (title) => `${title} खोलें`,
 	proofCount: (n) => `${n} पेज प्रकाशित`,
 	proofOpen: "ओपन सोर्स",
-	proofPrivacy: "कोई कुकी नहीं, पाठकों के लिए कोई खाता नहीं",
+	proofPrivacy: "कोई ट्रैकिंग कुकी नहीं, पाठकों के लिए कोई खाता नहीं",
 	showSub:
 		"हर एक को किसी एजेंट ने बनाया और एक कमांड से प्रकाशित किया। खोलने के लिए किसी पर भी क्लिक करें।",
 	showJson: "सभी स्पेस JSON में",

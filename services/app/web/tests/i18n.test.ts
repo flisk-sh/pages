@@ -9,7 +9,6 @@ import {
 	LANG_NAME,
 	LANGS,
 	langPath,
-	pickLang,
 } from "../src/i18n";
 import { PICK_JS, SHORT } from "../src/pages";
 import { readSpaces } from "../src/spaces";
@@ -93,114 +92,71 @@ describe("the copy", () => {
 	});
 });
 
-describe("pickLang", () => {
-	it("reads Accept-Language and a list of language tags", () => {
-		expect(pickLang("hi")).toBe("hi");
-		expect(pickLang("hi-IN,en;q=0.8")).toBe("hi");
-		expect(pickLang("HI-in")).toBe("hi");
-		expect(pickLang("en-US,en;q=0.9,hi;q=0.5")).toBe("en");
-		expect(pickLang("de,hi;q=0.7,en;q=0.5")).toBe("hi");
-		expect(pickLang("en;q=0.5,hi;q=0.9")).toBe("hi");
-		expect(pickLang("hi;q=0,en")).toBe("en");
-		expect(pickLang("de,fr")).toBe("en");
-		expect(pickLang("")).toBe("en");
-		expect(pickLang(undefined)).toBe("en");
-		expect(pickLang(["hi-IN", "en"])).toBe("hi");
-		expect(pickLang(["en-GB", "hi"])).toBe("en");
-	});
-});
-
-/** Runs the inline script with a fake browser and says where it sent the reader, and what it stored. */
+/** Runs the inline script with a fake browser and says where it sent the reader, and what it wrote. */
 function run(opts: {
-	languages: string[];
+	languages?: string[];
 	search?: string;
-	stored?: string;
-	storage?: boolean;
+	cookie?: string;
 	hash?: string;
+	to?: string;
 }) {
-	const store: Record<string, string> = opts.stored
-		? { "pages-lang": opts.stored }
-		: {};
 	let moved: string | undefined;
-	let cleaned: string | undefined;
-	let click: ((e: unknown) => void) | undefined;
+	const written: string[] = [];
 	const location = {
 		search: opts.search ?? "",
 		hash: opts.hash ?? "",
-		pathname: "/about",
 		replace: (u: string) => {
 			moved = u;
 		},
 	};
-	const localStorage =
-		opts.storage === false
-			? undefined
-			: {
-					getItem: (k: string) => store[k] ?? null,
-					setItem: (k: string, v: string) => {
-						store[k] = v;
-					},
-				};
 	const document = {
-		querySelector: () => ({ href: "https://tool.test/hi/about" }),
-		addEventListener: (_: string, f: (e: unknown) => void) => {
-			click = f;
+		querySelector: () => ({ href: `https://tool.test${opts.to ?? "/hi/"}` }),
+		get cookie() {
+			return opts.cookie ?? "";
+		},
+		set cookie(v: string) {
+			written.push(v);
 		},
 	};
-	const run = new Function(
-		"URL",
-		"location",
-		"localStorage",
-		"navigator",
-		"document",
-		"history",
-		DETECT,
-	);
-	run(
+	new Function("URL", "location", "navigator", "document", DETECT)(
 		URL,
 		location,
-		opts.storage === false ? undefined : localStorage,
-		{ languages: opts.languages, language: opts.languages[0] },
+		{ languages: opts.languages ?? ["en"] },
 		document,
-		{ replaceState: (_a: unknown, _b: unknown, u: string) => (cleaned = u) },
 	);
-	return { moved, cleaned, store, click };
+	expect(written).toEqual([]);
+	return moved;
 }
 
-describe("the language picker on the English pages", () => {
-	it("never moves a reader by the browser's language, Hindi or not", () => {
-		expect(DETECT).not.toContain("navigator");
-		expect(run({ languages: ["hi-IN", "en"] }).moved).toBeUndefined();
-		expect(run({ languages: ["hi"], hash: "#how" }).moved).toBeUndefined();
-		expect(run({ languages: ["de", "hi"] }).moved).toBeUndefined();
-		expect(run({ languages: ["en-US", "hi"] }).moved).toBeUndefined();
-		expect(run({ languages: ["de"] }).moved).toBeUndefined();
-		expect(run({ languages: [] }).moved).toBeUndefined();
+describe("which language a reader gets on an English page", () => {
+	const about = "/hi/about";
+	it("opens the home page in the first language of the browser that the site has", () => {
+		expect(run({ languages: ["hi-IN", "en"] })).toBe("/hi/");
+		expect(run({ languages: ["de", "hi"], hash: "#how" })).toBe("/hi/#how");
+		expect(run({ languages: ["en-US", "hi"] })).toBeUndefined();
+		expect(run({ languages: ["de"] })).toBeUndefined();
+		expect(run({ languages: [] })).toBeUndefined();
 	});
 
-	it("keeps a choice: ?lang=en stays English, ?lang=hi and a stored hi go to Hindi", () => {
-		const en = run({ languages: ["hi"], search: "?lang=en" });
-		expect(en.moved).toBeUndefined();
-		expect(en.store["pages-lang"]).toBe("en");
-		expect(en.cleaned).toBe("/about");
-		expect(run({ languages: ["hi"], stored: "en" }).moved).toBeUndefined();
-		expect(run({ languages: ["en"], search: "?lang=hi" }).moved).toBe(
-			"/hi/about",
-		);
-		expect(run({ languages: ["en"], stored: "hi" }).moved).toBe("/hi/about");
+	it("leaves any other address alone when nothing was chosen", () => {
+		expect(run({ languages: ["hi"], to: about })).toBeUndefined();
 	});
 
-	it("remembers a click on the switcher", () => {
-		const r = run({ languages: ["en"] });
-		r.click?.({ target: { closest: () => ({ hreflang: "hi" }) } });
-		expect(r.store["pages-lang"]).toBe("hi");
+	it("follows the language chosen on any flisk.si site, on every page", () => {
+		expect(run({ cookie: "a=1; flisk_lang=hi; b=2", to: about })).toBe(about);
+		expect(run({ languages: ["hi"], cookie: "flisk_lang=en" })).toBeUndefined();
+		// Ukrainian was chosen elsewhere and Pages has none: the browser decides.
+		expect(run({ languages: ["hi"], cookie: "flisk_lang=uk" })).toBe("/hi/");
+		// An older cookie of one site comes before the shared one.
+		expect(run({ cookie: "flisk_lang=en; flisk_lang=hi" })).toBe("/hi/");
+		expect(run({ cookie: "my_flisk_lang=hi", to: about })).toBeUndefined();
 	});
 
-	it("does not decide by the browser's language when storage is blocked", () => {
-		expect(run({ languages: ["hi"], storage: false }).moved).toBeUndefined();
+	it("?lang= in the address comes before both, and is not kept", () => {
 		expect(
-			run({ languages: ["en"], search: "?lang=hi", storage: false }).moved,
-		).toBe("/hi/about");
+			run({ languages: ["hi"], cookie: "flisk_lang=hi", search: "?lang=en" }),
+		).toBeUndefined();
+		expect(run({ search: "?lang=hi", to: about })).toBe(`${about}?lang=hi`);
 	});
 });
 
@@ -237,7 +193,7 @@ describe("the Hindi pages", () => {
 		},
 	);
 
-	it("the English row of the header picker asks the English page to remember the choice", async () => {
+	it("the English row of the header picker names English in the address", async () => {
 		const html = await page("/hi/about");
 		expect(html).toContain(
 			'<a href="/about?lang=en" hreflang="en" lang="en"><span>English</span>',
@@ -250,7 +206,8 @@ describe("the Hindi pages", () => {
 	it("keeps every link inside Hindi, and the commands in English", async () => {
 		const html = await page("/hi/");
 		expect(html).toContain('href="/hi/about"');
-		expect(html).toContain('href="/hi/#spaces"');
+		expect(html).toContain('href="#spaces"');
+		expect(await page("/hi/about")).toContain('href="/hi/#spaces"');
 		expect(html).toContain("claude plugin install pages@flisk-pages");
 		expect(html).toContain("publish ./my-page to pages");
 		expect(html).toContain("pages.flisk.si");
@@ -362,11 +319,39 @@ describe("the header language picker", () => {
 		expect(hi).not.toContain('hreflang="en" lang="en" aria-current');
 	});
 
-	it("never redirects or reads the browser's language", async () => {
+	it("keeps a clicked language for every flisk.si site, and no other click", () => {
+		const clicks: Array<(e: unknown) => void> = [];
+		const written: string[] = [];
+		const document = {
+			querySelector: () => ({ open: false, addEventListener: () => {} }),
+			addEventListener: (_: string, f: (e: unknown) => void) => {
+				clicks.push(f);
+			},
+			set cookie(v: string) {
+				written.push(v);
+			},
+		};
+		new Function("document", "location", PICK_JS)(document, {
+			hostname: "pages.flisk.si",
+			protocol: "https:",
+		});
+		const click = (row: unknown) => {
+			for (const f of clicks) f({ target: { closest: () => row } });
+		};
+		click(null);
+		expect(written).toEqual([]);
+		click({ getAttribute: () => "hi" });
+		expect(written).toEqual([
+			"flisk_lang=; Path=/; Max-Age=0",
+			"flisk_lang=hi; Path=/; Max-Age=31536000; SameSite=Lax; Domain=.flisk.si; Secure",
+		]);
+	});
+
+	it("a Hindi page never moves the reader or reads the browser's language", async () => {
 		const html = await page("/hi/about");
 		expect(html).not.toContain("navigator");
 		expect(PICK_JS).not.toContain("navigator");
-		expect(PICK_JS).not.toContain("location");
+		expect(PICK_JS).not.toContain("location.replace");
 		expect(await picker("/")).not.toContain("navigator");
 	});
 
