@@ -1,0 +1,129 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How Cogito streams thinking</title>
+<meta name="description" content="It started with a joke about renaming loading to thinking. Here is the streaming protocol we built from it, how it works, and where it is still rough.">
+<meta name="claude:search" content="A draft article on the cogito streaming protocol, which tells a browser what an AI is doing while it answers. It has interactive figures: a frame-by-frame stream player, a fallback ladder, binary bytes, flush timing and compression sizes.">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&family=Red+Hat+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#070f26);--ink:light-dark(#111a33,#e8edfb);--mute:light-dark(#525c78,#a6b0cc);--band:light-dark(#0b1f4b,#0d1a3d);--panel:light-dark(#eef1f8,#111c3c);--hot:light-dark(#c60c4f,#ff5c9a);--bar:light-dark(#2f55a4,#7d9ce6);--line:light-dark(#d5dbea,#27345c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1}h1{font-size:clamp(32px,6vw,52px);margin:0 0 12px}h2{font-size:28px;margin:48px 0 12px}
+header{background:var(--band);color:#fff;padding:32px max(16px,calc(50% - 380px))}header p{margin:0 0 20px;max-width:60ch}
+blockquote{margin:0 0 20px;background:#fff;color:#111a33;border-radius:12px;padding:16px 20px}blockquote p{font-size:20px;line-height:1.4;margin:0 0 10px}blockquote cite{font-size:14px;font-style:normal}header blockquote a{color:#c60c4f}
+main{max-width:792px;margin:auto;padding:0 16px 64px}
+a{color:var(--hot)}header a{color:#fff}
+code,pre,.mono{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:14px}code{overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}pre{background:var(--panel);padding:14px;border-radius:8px}
+figure{margin:20px 0;background:var(--panel);border-radius:12px;padding:16px;color:var(--ink)}figcaption{font-size:14px;color:var(--mute);margin-top:10px}
+button{font:600 15px "Red Hat Text",system-ui,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:light-dark(#fff,#14020a)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0}
+.two>div{background:var(--bg);border-radius:8px;padding:12px}
+#wire{height:250px;overflow:auto;font-size:13px;line-height:1.7}#wire div{white-space:nowrap}#wire .now{color:var(--hot);font-weight:600}
+#state{color:var(--hot);font:700 24px "Red Hat Display",sans-serif}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot)}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.bar{display:grid;grid-template-columns:9.5em 1fr 4.5em;gap:8px;align-items:center;margin:7px 0;font-size:14px}
+.track{position:relative;height:18px}.track i{position:absolute;inset:0 auto 0 0;background:var(--bar);border-radius:0 4px 4px 0}.track b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--hot)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tl{position:relative;height:30px;border-bottom:1px solid var(--line);margin:4px 8px 14px}.tl i{position:absolute;bottom:0;width:8px;height:24px;margin-left:-4px;background:var(--bar);border-radius:4px 4px 0 0}
+.rung{display:grid;grid-template-columns:5em 1fr;gap:10px;background:var(--bg);border-radius:8px;padding:8px 12px;margin:8px 0;border:2px solid transparent}
+.byte{display:inline-block;text-align:center;padding:6px 8px;margin:2px;border-radius:6px;background:var(--bg)}.byte.t{background:var(--hot);color:light-dark(#fff,#14020a)}.byte.l{background:var(--bar);color:light-dark(#fff,#070f26)}.byte small{display:block;font-size:13px}
+.draft{font-size:14px;border:1px solid #fff8;border-radius:6px;padding:2px 8px;display:inline-block;margin-bottom:16px}
+</style></head><body>
+<header>
+<h1>"Thinking…" as part of the wire format</h1>
+<p>It all started with a joke:</p>
+<blockquote><p>i changed all our "loading..." states to "thinking.."</p><p>we are an agentic AI startup now</p><cite>Klaas, <a href="https://x.com/forgebitz">@forgebitz</a>, 5 September 2025</cite></blockquote>
+<p>We laughed, and then we took it seriously. If "thinking" is only a renamed spinner, it is a joke. If the server says it, and says when it stops thinking and starts searching or writing, it is information. cogito is our small protocol for telling the browser what the AI is doing while it works. It is one POST and a stream of lines. Press play.</p>
+<figure>
+<div class="row"><button id="play">Play</button><button id="step">Next frame</button><span id="count" class="mono"></span></div>
+<input id="scrub" type="range" min="0" value="0" aria-label="Frame">
+<div class="two"><div><strong>On the wire</strong><div id="wire" class="mono"></div></div>
+<div><strong>What the person sees</strong><p id="state"></p><p id="answer"></p><p id="meta" class="mono"></p></div></div>
+<figcaption>The frames are the output of chat's encoder, <code>cogitoStream()</code>, for a scripted list of events. The timing of the playback is invented.</figcaption>
+</figure>
+</header>
+<main>
+<p>You can try it at <a href="https://cogito.flisk.si">cogito.flisk.si</a> (fake models, nothing stored). The code is at <a href="https://github.com/flisk-sh/cogito">github.com/flisk-sh/cogito</a>.</p>
+<h2>The idea in one request</h2>
+<p>Most AI streams carry text, and the "thinking…" label is something the app guesses at. In cogito the server says it. The client sends ordinary JSON with two extra hints:</p>
+<pre>POST /v1/cogito
+Accept: application/vnd.flisk.cogito+ndjson, text/event-stream;q=0.5
+Cogito-Level: 1     # 0 state only, 1 state and steps, 2 also reasoning</pre>
+<p>The answer is one JSON object per line. Each object is a <em>frame</em>, and its key says what kind it is. No SDK, no EventSource, no WebSocket.</p>
+<div class="scroll"><table><tr><th>Frame</th><th>Meaning</th></tr>
+<tr><td><code>h</code></td><td>Hello, always first: version, run id, served level, retention promise, format</td></tr>
+<tr><td><code>s</code></td><td>State: thinking, searching, reading, writing, working, waiting</td></tr>
+<tr><td><code>p</code></td><td>A step, with an id and run / ok / err</td></tr>
+<tr><td><code>t</code>, <code>r</code></td><td>Answer text, reasoning text</td></tr>
+<tr><td><code>u</code></td><td>Tokens in and out</td></tr>
+<tr><td><code>x</code></td><td>Anything app-specific</td></tr>
+<tr><td><code>d</code>, <code>e</code></td><td>Done, or error. One of them should be last</td></tr></table></div>
+<p>Two rules do a lot of work. A client ignores keys it does not know, so we can add frames without a new version. And a stream without <code>d</code> is incomplete, so a dropped connection can't pass for a short answer. A client that only understands <code>t</code> still shows the whole answer.</p>
+<p>The level is a ceiling. The server may serve less than asked, never more, and says which in the hello frame. <code>ret</code> is the server's own statement about what it keeps (<code>none</code>, <code>session</code>, <code>logged</code>). It is a declaration, not proof. The spec also describes an optional Ed25519 signature on <code>d</code>; our server helper does not send one yet.</p>
+
+<h2>The fallback ladder</h2>
+<p>There are three encodings of the same frames: binary, lines of JSON (NDJSON), and Server-Sent Events. Proxies sometimes dislike unfamiliar content types, so the client steps down a rung when the server answers 406 or 415, the request fails, or nothing arrives within 5 seconds. It starts at NDJSON unless told to try binary.</p>
+<figure><div class="row" id="cases"></div><div id="ladder"></div><p id="outcome"></p>
+<figcaption>Outcomes recorded by running <code>client/cogito.mjs</code> against a fake <code>fetch</code>, starting at the binary rung.</figcaption></figure>
+<p>One thing to know: a step down sends the request again. If a proxy held back the first answer, the model may run twice.</p>
+
+<h2>The binary rung, byte by byte</h2>
+<p>A binary frame is one type byte, a length, and UTF-8. Text and state travel as bare strings, steps and usage as JSON, and type 9 carries any other frame. The length is a <em>varint</em>: seven bits per byte, and the top bit means "more follows". Here is <code>{"s":"thinking"}</code> then <code>{"t":"Hi"}</code> then done, as the server writes them:</p>
+<figure id="bytes"></figure>
+
+<h2>Flush, or nothing happens</h2>
+<p>Streaming dies quietly when a compressor waits for more input. The server helper therefore flushes after every frame. We sent ten frames 50 ms apart over local HTTP with brotli, with and without the flush:</p>
+<figure><strong>Flush after each frame</strong><div class="tl" id="t1"></div><strong>No flush</strong><div class="tl" id="t2"></div>
+<figcaption>Arrival time of each frame, 0 to 550 ms. Without the flush all ten landed together at 508 ms. Bun 1.4.5, Linux.</figcaption></figure>
+<p>Cloudflare is a special case. In our test of 2026-11-23 it streamed every frame but did not compress our content type, and <code>CompressionStream</code> inside a Worker held everything until the end.</p>
+
+<h2>Do short keys and compression help?</h2>
+<p>Uncompressed, a lot. <code>{"t":" the"}</code> is 13 bytes, while an OpenAI-style chunk repeats ids and field names for every word. With compression it gets interesting, because flushing after every frame leaves the compressor almost nothing to work with.</p>
+<figure><div class="row" id="texts"></div><div class="row" id="codecs" style="margin-top:8px"></div><div id="bars" style="margin-top:12px"></div>
+<figcaption>Bytes for 400 word-sized frames. The pink line is the same stream uncompressed. The OpenAI-style row is a minimal imitation with a short fixed id. Real text is the first 400 words of the cogito spec; repeated words cycle one short sentence, which is what our first benchmark did.</figcaption></figure>
+<p>On real text, per-frame brotli and zstd made NDJSON <strong>bigger</strong> than sending it raw: 7,105 and 6,779 bytes against 6,223. Sync-flushed gzip made it 20% smaller. Sending everything at once would give 1,666 bytes, but then it isn't a stream.</p>
+<p>Our first benchmark said the opposite, that gzip is worse than nothing. The fault was in the benchmark: <code>flush()</code> on a Node gzip stream with no argument is a <em>full</em> flush, which also forgets everything seen so far. Pick "gzip, full flush" above to see it. It had also used one short sentence repeated, which flatters brotli and zstd. Both are corrected, and the server helper now picks gzip first.</p>
+
+<h2>Who speaks it today</h2>
+<p><strong>chat.flisk.si</strong> asks for cogito by default on the POST to <code>/api/run</code> (<code>?cogito=0</code> turns it off). It wraps its existing events: text becomes <code>t</code>, done becomes <code>d</code>, everything else travels inside <code>x</code> untouched, and an <code>s</code> frame is added whenever the activity changes. On 400 frames of text that is 6,184 bytes against 13,298 in the old format, or 4,952 against 5,092 if both were gzipped. It only speaks NDJSON.</p>
+<p><strong>inference.flisk.si</strong> offers it on <code>/v1/chat/completions</code> and turns OpenAI-style events into frames. It sends hello and <code>thinking</code> before the model has answered, so a slow model is visibly busy.</p>
+<p>Both have their own small encoder. Neither uses the server helper from the cogito repository.</p>
+
+<h2>What writing this found</h2>
+<p>To write this we ran the code, and it did not match the promise everywhere. These are fixed now:</p>
+<div class="scroll"><table><tr><th>Where</th><th>What was wrong</th></tr>
+<tr><td>Library client</td><td>It read the body with <code>for await</code>, which <a href="https://caniuse.com/mdn-api_readablestream_--asynciterator">Safari only supports from version 27</a>. On older Safari it would have posted twice and then given up.</td></tr>
+<tr><td>Binary frames</td><td>Steps and usage arrived wrapped twice, and <code>x</code> frames arrived under the key <code>undefined</code>.</td></tr>
+<tr><td>Compression</td><td>The server preferred zstd, which on real text made the stream bigger.</td></tr>
+<tr><td>chat failures</td><td>A crashed run ended with no <code>d</code> or <code>e</code>, so a generic client saw a cut stream. It now ends with <code>e</code>.</td></tr></table></div>
+<p>Still not built: signatures, resuming a dropped stream, and a cancel frame (closing the request is the cancel). cogito is draft 0, not a standard. The code is small enough to read in one sitting.</p>
+</main>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'),n=v=>v.toLocaleString('en-US');
+const F=["{\"h\":{\"v\":1,\"id\":\"r_demo\",\"lvl\":1,\"ret\":\"logged\",\"fmt\":\"ndjson\"}}", "{\"s\":\"thinking\"}", "{\"x\":{\"type\":\"thinking\"}}", "{\"s\":\"searching\"}", "{\"x\":{\"type\":\"search\",\"q\":\"cogito\"}}", "{\"s\":\"reading\"}", "{\"x\":{\"type\":\"read\",\"url\":\"SPEC.md\"}}", "{\"s\":\"writing\"}", "{\"t\":\"Cogito\"}", "{\"t\":\" shows\"}", "{\"t\":\" what\"}", "{\"t\":\" the\"}", "{\"t\":\" AI\"}", "{\"t\":\" is\"}", "{\"t\":\" doing.\"}", "{\"d\":1,\"ms\":4200}"],S={"toy": {"OpenAI-style SSE": {"none": 62973, "gzip": 4373, "gzipFull": 51470, "br": 4720, "zstd": 4715, "gzipOnce": 1053}, "cogito SSE": {"none": 8730, "gzip": 3890, "gzipFull": 11175, "br": 4338, "zstd": 4430, "gzipOnce": 363}, "cogito NDJSON": {"none": 5898, "gzip": 3856, "gzipFull": 8342, "br": 4385, "zstd": 4370, "gzipOnce": 328}, "cogito binary": {"none": 3071, "gzip": 3489, "gzipFull": 5516, "br": 4055, "zstd": 4134, "gzipOnce": 303}}, "prose": {"OpenAI-style SSE": {"none": 63298, "gzip": 5587, "gzipFull": 51893, "br": 6898, "zstd": 6641, "gzipOnce": 2120}, "cogito SSE": {"none": 9055, "gzip": 5049, "gzipFull": 11491, "br": 8324, "zstd": 7120, "gzipOnce": 1723}, "cogito NDJSON": {"none": 6223, "gzip": 5001, "gzipFull": 8660, "br": 7105, "zstd": 6779, "gzipOnce": 1666}, "cogito binary": {"none": 3337, "gzip": 4861, "gzipFull": 5775, "br": 4461, "zstd": 4453, "gzipOnce": 1807}}};
+let at=1,timer;
+const show=()=>{const fs=F.slice(0,at).map(JSON.parse);$('wire').innerHTML=F.slice(0,at).map((l,i)=>`<div class="${i==at-1?'now':''}">${esc(l)}</div>`).join('');$('wire').scrollTop=1e4;
+const s=fs.filter(f=>f.s).pop(),done=fs.find(f=>f.d);$('state').textContent=done?'done':s?s.s+'…':'connected';$('answer').textContent=fs.map(f=>f.t||'').join('');$('meta').textContent=done?done.ms+' ms':'';$('count').textContent=`${at} / ${F.length}`;$('scrub').value=at};
+$('scrub').min=1;$('scrub').max=F.length;
+const stop=()=>{clearInterval(timer);timer=0;$('play').textContent='Play'};
+$('play').onclick=()=>{if(timer)return stop();if(at>=F.length)at=1;$('play').textContent='Pause';show();timer=setInterval(()=>{if(at>=F.length)return stop();at++;show()},450)};
+$('step').onclick=()=>{stop();at=at%F.length+1;show()};
+$('scrub').oninput=e=>{stop();at=+e.target.value;show()};
+at=F.length;show();
+const R=['bin','ndjson','sse'];
+const C=[['Silent proxy',['no hello for 5 s','answers'],'Done after about 5 s, on NDJSON.'],['Refuses types',['415','415','415'],'Error: "no profile worked".'],['Only SSE gets through',['415','415','answers'],'Each rung is one new request. The third works.'],['Cut mid-answer',['hello, text, then nothing'],'Error: "stream ended without a done frame". No retry, because text was already shown.']];
+const lad=i=>{$('ladder').innerHTML=R.map((r,j)=>`<div class="rung" style="border-color:${C[i][1][j]?'var(--hot)':'transparent'}"><b>${r}</b><span>${C[i][1][j]||'not tried'}</span></div>`).join('');$('outcome').textContent=C[i][2];[...$('cases').children].forEach((b,j)=>b.setAttribute('aria-pressed',i==j))};
+C.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.onclick=()=>lad(i);$('cases').append(b)});lad(0);
+$('bytes').innerHTML=[['02|type: state','08|length 8',...'thinking'],['01|type: text','02|length 2',...'Hi'],['05|type: done','00|length 0']].map(fr=>'<div>'+fr.map((x,i)=>{if(i<2){const[h,l]=x.split('|');return`<span class="byte mono ${i?'l':'t'}">${h}<small>${l}</small></span>`}return`<span class="byte mono">${x.charCodeAt(0).toString(16)}<small>${x}</small></span>`}).join('')+'</div>').join('');
+const tl=(id,a)=>$(id).innerHTML=a.map(t=>`<i style="left:${t/5.5}%" title="${t} ms"></i>`).join('');
+tl('t1',[6,55,106,156,206,256,307,357,407,458]);tl('t2',[508]);
+let tx='prose',cd='gzip';
+const T={prose:'Real text',toy:'Repeated words'},K={none:'No compression',gzip:'gzip, sync flush',gzipFull:'gzip, full flush',br:'brotli',zstd:'zstd',gzipOnce:'gzip, no flush'};
+const bars=()=>{const d=S[tx],max=Math.max(...Object.values(d).map(v=>Math.max(v[cd],v.none)));$('bars').innerHTML=Object.entries(d).map(([k,v])=>`<div class="bar"><span>${k}</span><span class="track"><i style="width:${v[cd]/max*100}%"></i>${cd=='none'?'':`<b style="left:${v.none/max*100}%" title="uncompressed ${n(v.none)}"></b>`}</span><span class="num">${n(v[cd])}</span></div>`).join('');
+[['texts',tx],['codecs',cd]].forEach(([id,on])=>[...$(id).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==on)))};
+[['texts',T,k=>tx=k],['codecs',K,k=>cd=k]].forEach(([id,o,set])=>Object.entries(o).forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.onclick=()=>{set(k);bars()};$(id).append(b)}));bars();
+}</script></body></html>
