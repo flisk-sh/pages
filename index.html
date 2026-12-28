@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Thinking, one line at a time</title>
-<meta name="description" content="How cogito streams what an AI is doing and then its answer: broken chunks, frames, cut streams and a reader you can try to break.">
+<meta name="description" content="A shoe shop, a slow answer and a small format that says what the server is doing. With a reader you can try to break.">
 <meta name="claude:search" content="An interactive article on the cogito stream format: why reading chunks breaks, how frames work, how to notice a cut stream, and an editor that runs the real reader.">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&family=Red+Hat+Mono&display=swap" rel="stylesheet">
 <style>
@@ -32,62 +32,68 @@ ol li{margin:6px 0}
 </style></head><body>
 <header>
 <h1>Thinking, one line at a time</h1>
-<p>Everything here started with a joke:</p>
+<p>In September 2025, this went around:</p>
 <a class="tweet" href="https://x.com/forgebitz/status/1963921086392729692"><img src="tweet.png" width="1192" height="271" alt="Klaas, @forgebitz, 5 September 2025: i changed all our &quot;loading...&quot; states to &quot;thinking..&quot; we are an agentic AI startup now. 187 replies, 703 reposts, 9.8K likes."></a>
-<p>Funny, and a fair hit: our own chat says "Thinking…" too. So what would a server have to send for that word to be true?</p>
+<p>It's a good joke, and it lands on us as well: our own chat says "Thinking…" while you wait.</p>
 </header>
 <main>
-<p>Say you ask a shop's assistant: <em>can I return shoes I wore once?</em> The answer takes twenty seconds. During those seconds the server knows a lot. It is reading the question, then searching the return policy, then writing. You see three dots.</p>
-<p><strong>cogito</strong> is a small way to send that along: one web request, and an answer that comes back as one line of JSON at a time. This post builds it from nothing. Each step breaks first, and you get to break it.</p>
+<p>Picture a shoe shop with an assistant on its website. You type: <em>can I return shoes I wore once?</em> Then you spend twenty seconds looking at three dots.</p>
+<p>Behind those dots, the server is busy. It reads your question, goes looking for the return policy, finds it, and starts writing a reply. It knows all of this while it happens. It just never mentions it.</p>
+<p>So let's give it a way to. We'll build a small format called <strong>cogito</strong>, Latin for "I think". You send one web request, and the answer comes back as lines of JSON: some say what the server is doing, the others carry the answer.</p>
+<p>We'll begin with the most obvious thing that could work, watch it fall over, and fix what broke. Then we do that again until it stops falling over. The boxes along the way are live, so you can do the pushing.</p>
 
 <h2>The plan</h2>
-<p>We want to turn a stream of bytes into two things a person can see: what the server is doing, and the answer so far.</p>
 <ol>
-<li>Cut the bytes into lines, wherever the network happened to cut them.</li>
-<li>Give every line one job, so status never ends up inside the answer.</li>
-<li>Fold the lines, one by one, into what is on the screen.</li>
-<li>Notice when the stream was cut off.</li>
-<li>Write the server and the reader.</li>
+<li>Get whole lines out of a network that doesn't care about lines.</li>
+<li>Tell the status apart from the answer.</li>
+<li>Turn the lines into what you see on the screen.</li>
+<li>Find out whether the answer is finished or the server fell over.</li>
+<li>Write the code, which by then is short.</li>
 </ol>
 
-<h2>Background: the network does not know what a line is</h2>
-<p>Our format puts one JSON object on each line. Reading that sounds easy: take what arrives, split it at line breaks, parse. It works on your laptop.</p>
-<p>But a server sends lines and the network delivers <em>chunks</em>. A chunk can end in the middle of a word, or in the middle of 👟, which is four bytes long. Drag the slider to choose how many bytes arrive at once.</p>
+<h2>Background: the network has never heard of lines</h2>
+<p>One JSON object per line. Reading that sounds like a five-minute job: take whatever arrives, split it at the line breaks, parse each piece. You try it on your laptop, it works, and you go to lunch.</p>
+<p>Then it meets a real connection. The server writes lines, but what comes out at the other end is <em>chunks</em>, and a chunk can stop anywhere. It can stop halfway through a word. It can even stop halfway through 👟, because that one shoe is four bytes long.</p>
+<p>Here are five lines on their way to you. Drag the slider to choose how many bytes arrive at once.</p>
 <figure>
 <label for="size">Bytes in each chunk: <span id="sizeN"></span></label>
 <input id="size" type="range" min="1" max="200" value="23">
 <div class="bytes mono" id="bytes"></div>
 <div class="two"><div><strong>Parse every chunk</strong><p id="naive"></p></div><div><strong>Keep the unfinished end</strong><p id="kept"></p></div></div>
-<figcaption>Each pink line is the end of a chunk. A � is half a character. Drag far right and both readers work, which is how this bug gets shipped.</figcaption>
+<figcaption>Each pink line is the end of a chunk. A � is half a character. Now drag it all the way to the right. Both readers work, and that is what you saw on your laptop.</figcaption>
 </figure>
-<p>The fix is one variable. Keep whatever comes after the last line break, and put it in front of the next chunk:</p>
+<p>The fix takes one variable. Whatever is left after the last line break isn't a line yet, so hold on to it and glue it to the front of the next chunk:</p>
 <pre>buf += decoder.decode(chunk, { stream: true });
 while ((i = buf.indexOf("\n")) >= 0) {
   yield buf.slice(0, i);   // a whole line
   buf = buf.slice(i + 1);  // the rest waits
 }</pre>
-<p><code>stream: true</code> does the same for half a shoe: the decoder holds on to it until the other bytes come.</p>
+<p>And the shoe? <code>stream: true</code> does the same trick for bytes. The decoder keeps half a shoe in its pocket until the other half turns up.</p>
 
 <h2>Step 1: just send text</h2>
-<p>Now we have whole lines. The simplest server sends the status as text and then the answer as text:</p>
+<p>We have whole lines now, so let's put something in them. The laziest server sends what it's doing, and then the answer:</p>
 <pre>Thinking…
 Searching the return policy…
 Yes, within 14 days.</pre>
-<p>A person can read that. A program cannot: which line is the answer? If the answer itself says "Searching…", you are stuck. We need to say what each line is <em>for</em>.</p>
+<p>You can read that without any help. Now write the program that shows the first two lines in grey and the third in black. How does it know which is which?</p>
+<p>You could look for the three dots at the end. That holds until somebody asks "what does your site say while it loads?" and the correct answer is "Searching…".</p>
+<p>Guessing won't do. The line has to say what it is.</p>
 
 <h2>Step 2: one line, one job</h2>
-<p>So every line becomes a tiny object, and its key says what it is. We call it a frame. <code>{"s":"searching"}</code> is a state. <code>{"t":" 14"}</code> is a piece of text.</p>
-<p>Tap any line, or press play, and see what a program knows at that moment.</p>
+<p>So we wrap each line in a tiny object, and let the key do the talking. <code>{"s":"searching"}</code> is a <strong>s</strong>tate, something to show while you wait. <code>{"t":" 14"}</code> is a bit of <strong>t</strong>ext, to stick on the end of the answer. We call each of these lines a frame.</p>
+<p>Here is the whole conversation with the shoe shop. Press play, or tap any line to jump there.</p>
 <figure>
 <div class="row"><button id="play">Play</button><button id="step">Next line</button><span id="count" class="mono"></span></div>
 <div class="two"><div><strong>What the server sends</strong><div class="lines" id="lines"></div></div>
 <div><strong>What you see</strong><p class="state" id="state"></p><p class="say" id="answer"></p><p class="mean" id="mean"></p></div></div>
 <figcaption>A made-up shop and a made-up speed. The frames are real cogito.</figcaption>
 </figure>
-<p>Look at the line that starts with <code>a</code>. The model first wrote "30 days", and the server checked it against the policy. With <code>t</code> alone you can only add words. <code>a</code> carries the whole answer and replaces everything before it.</p>
+<p>Did you catch the shop changing its mind? The model wrote "30 days". The server compared that with the policy, which says 14.</p>
+<p>With <code>t</code> you can only add words, so there would be no way back from that 30. That's why there is also an <code>a</code>, for <strong>a</strong>nswer. It carries the whole text and replaces everything you had. The customer sees the number change, which beats arriving on day 20 with a box of shoes.</p>
 
-<h2>Step 3: the screen is a fold</h2>
-<p>There is a nice shape hiding here. What you see after line 8 depends only on what you saw after line 7, and on line 8:</p>
+<h2>Step 3: what's on the screen?</h2>
+<p>You may have noticed that you could jump around in that list, backwards too. We didn't save thirteen screenshots to make that work.</p>
+<p>What you see after line 8 depends on two things: what you saw after line 7, and line 8. So one small function is enough:</p>
 <pre>screen = step(screen, frame)
 
 function step(now, f) {
@@ -96,35 +102,37 @@ function step(now, f) {
   if (f.a !== undefined) return { ...now, answer: f.a };
   return now;  // a line we don't know changes nothing
 }</pre>
-<p>That is why you could jump to any line above: the page starts from an empty screen and folds up to the line you tapped. No other memory is needed.</p>
-<p>The last line of <code>step</code> matters as much as the others. A reader skips what it does not know, so a server can add new lines without breaking old readers.</p>
+<p>Start with an empty screen, feed it the lines in order, and stop at the one that was tapped. If you've met <code>reduce</code>, this is it. The function is also easy to test, because it never touches the network.</p>
+<p>Have a look at its last line. When a frame makes no sense to the reader, it shrugs and carries on. So we can invent a new kind of line next year, and the pages people build today will keep working.</p>
 
-<h2>Step 4: is it done, or did it die?</h2>
-<p>The connection closes. Was that the end of the answer, or did the server crash in the middle of a sentence? From the outside both look the same. Cut the stream somewhere and compare.</p>
+<h2>Step 4: finished, or fell over?</h2>
+<p>Now for the sneaky one. The connection closes. Did the server finish its answer, or did it crash in the middle of a sentence?</p>
+<p>If all you do is wait for the close, you can't tell. Cut the connection yourself and see what each reader makes of it:</p>
 <figure>
 <label for="cut">The connection drops after line <span id="cutN"></span></label>
 <input id="cut" type="range" min="1">
 <div class="two"><div><strong>A reader that waits for the close</strong><p id="trust"></p></div><div><strong>The cogito reader</strong><p id="strict"></p></div></div>
-<figcaption>The reader on the right is the one from the repository, running in this page.</figcaption>
+<figcaption>The cogito reader is the one from the repository, running in this page.</figcaption>
 </figure>
-<p>"Yes, within" is not a return policy. So the last line must always be <code>d</code> for done or <code>e</code> for error. If neither came, the answer is not whole, and the reader says so. We learned this one from our own chat: a run that crashed there used to just stop.</p>
+<p>Drop it after line 9 and the first reader will happily tell you: "Yes, within 30". Thirty what? Minutes?</p>
+<p>So we add a rule: the last line is always <code>d</code> for <strong>d</strong>one or <code>e</code> for <strong>e</strong>rror. If the connection closes and neither has come, something went wrong, and the reader says so. We learned this at home. When a run crashed in our own chat, the text used to simply stop, and nothing told you there should have been more.</p>
 
 <h2>Step 5: write it</h2>
-<p>All the lines there are:</p>
+<p>That's the whole idea. Here is every line there is, with a few small ones we skipped:</p>
 <div class="scroll"><table><tr><th>Line</th><th>Job</th></tr>
 <tr><td><code>h</code></td><td>Hello. Always first</td></tr>
 <tr><td><code>s</code>, <code>p</code></td><td>What it is doing; one step of the work</td></tr>
 <tr><td><code>t</code>, <code>a</code></td><td>A piece of the answer; the whole answer</td></tr>
 <tr><td><code>r</code>, <code>u</code>, <code>x</code></td><td>Reasoning; token counts; the app's own notes</td></tr>
 <tr><td><code>d</code>, <code>e</code></td><td>Done; failed. One of them is always last</td></tr></table></div>
-<p>The server. The helper writes the first and the last line, also when your code throws:</p>
+<p>On the server, you send a line whenever there is something to say. The helper takes care of the first line and the last one, even when your code throws:</p>
 <pre>return cogitoResponse(req, async (emit) =&gt; {
   emit({ s: "searching" });
   const policy = await findPolicy();
   emit({ s: "writing" });
   for await (const word of model(policy)) emit({ t: word });
 });</pre>
-<p>And the reader:</p>
+<p>And in the page, you read them:</p>
 <pre>for await (const f of cogito("/v1/cogito", { messages })) {
   if (f.s) setStatus(f.s);
   if (f.t) answer += f.t;
@@ -132,20 +140,22 @@ function step(now, f) {
 }</pre>
 
 <h2>Now break it</h2>
-<p>Here is a stream you can edit. Every key you press sends it through the real reader. Try to make it show a wrong answer without complaining.</p>
+<p>Your turn. This is a real stream going through the real reader, once for every key you press. Delete a line, mangle one, make one up. You win if it shows a wrong answer and calls it whole.</p>
 <figure>
 <div class="row"><button data-try="hello">Forget the hello</button><button data-try="end">Forget the end</button><button data-try="new">Invent a line</button><button data-try="error">Crash</button><button data-try="">Start again</button></div>
 <p><label for="edit">The stream</label></p>
 <textarea id="edit" class="mono" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
 <div aria-live="polite"><p class="state" id="eState"></p><p id="eAnswer"></p><p id="eVerdict"></p></div>
 </figure>
+<p>One way to win is to change 14 to 40. Every line is still in order, so the reader is happy. It can tell you that the whole answer arrived. Whether the answer is right is the shop's problem.</p>
 
 <h2>Just some thoughts</h2>
-<p>None of this is specific to AI. A long export or a video job could send the same lines. JSON on lines is an old idea, and <a href="https://docs.ag-ui.com/concepts/events">AG-UI</a> does this job with more kinds of events and ready-made tools. Pick that if you want the tools. Pick cogito if you want something you can read with <code>curl</code> and hold in your head.</p>
-<p>It has one limit no format can fix. <code>{"s":"thinking"}</code> is as true as the server that sends it. If yours sends it and then sleeps for three seconds, you have rebuilt the joke. Ours is not finished either: our chat sends these lines, but its own page still takes its "Thinking…" from an older private format.</p>
+<p>It wasn't always this small. An earlier version had a binary format, compression, and a ladder of fallbacks for when things went wrong. Then we measured the compression, and it made these tiny lines bigger. We deleted all three. What was left fits on <a href="https://github.com/flisk-sh/cogito/blob/main/SPEC.md">one page</a>.</p>
+<p>It isn't a new idea either. People have been putting JSON on lines for years, and <a href="https://docs.ag-ui.com/concepts/events">AG-UI</a> covers the same ground with more kinds of events and ready-made tools. If you want the tools, use that. If you'd like something you can watch with <code>curl</code> and explain over coffee, try this one. It doesn't have to be about AI: a slow export could tell you what it's up to in the same way.</p>
+<p>And no format can make a server honest. You can send <code>{"s":"thinking"}</code>, sleep for three seconds, and you're back in the tweet. We aren't done ourselves: our chat sends these lines now, but its own page still gets its "Thinking…" from an older format.</p>
 
 <h2>Run it yourself</h2>
-<p>You need git and <a href="https://bun.sh">Bun</a>. The model is fake, so there is no key to get.</p>
+<p>There's a <a href="https://cogito.flisk.si">small demo</a> you can click. To see the lines with your own eyes you need git and <a href="https://bun.sh">Bun</a>. The model is a fake one, so you don't need a key.</p>
 <pre>git clone https://github.com/flisk-sh/cogito &amp;&amp; cd cogito
 bunx wrangler dev
 
@@ -153,7 +163,7 @@ bunx wrangler dev
 curl -N localhost:8787/v1/cogito \
   -H 'content-type: application/json' \
   -d '{"messages":[{"role":"user","content":"hi"}]}'</pre>
-<p>You will see the lines come in one by one. The whole format is <a href="https://github.com/flisk-sh/cogito/blob/main/SPEC.md">one page</a>, and the code is at <a href="https://github.com/flisk-sh/cogito">github.com/flisk-sh/cogito</a>. If you broke the reader above, <a href="https://github.com/flisk-sh/cogito/issues">tell us how</a>.</p>
+<p>They come in one at a time, the way they did above. The code is at <a href="https://github.com/flisk-sh/cogito">github.com/flisk-sh/cogito</a>. And if you found another way to win up there, <a href="https://github.com/flisk-sh/cogito/issues">please tell us how</a>.</p>
 </main>
 <script>{
 // client/cogito.mjs, copied as it is. client/article.test.mjs fails when the two differ.
