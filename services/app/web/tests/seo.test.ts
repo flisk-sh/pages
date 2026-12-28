@@ -24,6 +24,10 @@ const page = async (path: string) => (await app.request(path)).text();
 const attr = (html: string, re: RegExp) => html.match(re)?.[1];
 
 describe("site.ts", () => {
+	it("names Flisk in the title of the home page", async () => {
+		expect(await page("/")).toMatch(/<title>[^<]*Flisk/);
+	});
+
 	it("keeps the tagline and description at lengths search results show whole", () => {
 		expect(SITE.tagline.length).toBeLessThanOrEqual(60);
 		expect(SITE.description.length).toBeGreaterThanOrEqual(110);
