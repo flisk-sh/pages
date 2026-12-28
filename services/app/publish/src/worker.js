@@ -525,7 +525,7 @@ export async function handle(request, env, fetcher = fetch) {
 	if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
 
 	if (request.method === "GET" && url.pathname === "/")
-		return Response.redirect(`${env.PAGES_ORIGIN}/about`, 302);
+		return Response.redirect(`${env.PAGES_ORIGIN}/about`, 301);
 	if (request.method === "GET" && url.pathname === "/health") return json({ ok: true }, 200);
 	// Nothing here is a page to crawl. GPTBot followed sign-in links from tools.flisk.si into /auth/github ~1,600 times a
 	// day (each a Worker request out of the account's free 100,000), because this host had no robots.txt of its own.
