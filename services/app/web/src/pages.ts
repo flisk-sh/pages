@@ -334,7 +334,7 @@ export function homePage(
 			lang,
 			path: langPath(lang, ""),
 			alt: altOf(""),
-			title: `${SITE.name}: ${t.tagline}`,
+			title: `Flisk ${SITE.name}: ${t.tagline}`,
 			description: t.description,
 		},
 		`<div class="hero"><div class="wrap">
