@@ -1,6 +1,11 @@
 {
   "mode": "block",
-  "finished": { "what": "Opened a published page", "page": ["/@*"] },
+  "finished": {
+    "what": "Opened a published page",
+    "page": [
+      "/@*"
+    ]
+  },
   "guards": {
     "secret-scan": "block",
     "pinned-actions": "report",
@@ -60,7 +65,7 @@
     "crawl-trap": "report",
     "agent-surface": "report",
     "conflict-markers": "report",
-    "mcp-server": "report",
+    "mcp-server": "block",
     "os-command-path": "report",
     "js-regex-backtracking": "report",
     "docker-hardening": "report",
