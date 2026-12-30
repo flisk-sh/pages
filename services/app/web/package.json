@@ -21,7 +21,7 @@
 	},
 	"dependencies": {
 		"@flisk-sh/md2html": "github:flisk-sh/md2html#v0.1.0",
-		"hono": "^5.0.2"
+		"hono": "^5.0.6"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.11",
