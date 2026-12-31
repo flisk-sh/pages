@@ -61,7 +61,7 @@ function shell(salt, iv, data) {
 <style>body{font:16px/1.6 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#14141a;color:#ececf1}main{max-width:26rem;padding:16px;text-align:center}input,button{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #2c2c36;background:#1c1c24;color:#ececf1;width:100%;box-sizing:border-box;margin:6px 0}button{background:#ececf1;color:#14141a;cursor:pointer}#m{color:#a4a4b0;min-height:1.6em}</style></head>
 <body><main><h1 style="font-size:1.2rem">Private page</h1>
 <p>This file is encrypted. Enter the passphrase you were sent separately.</p>
-<form id="f"><input id="p" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" aria-label="Passphrase"><button id="b" type="submit">Open</button></form>
+<form id="f"><input id="p" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" aria-label="Passphrase" autofocus><button id="b" type="submit">Open</button></form>
 <p id="m"></p></main>
 <script>
 const S="${salt}",I="${iv}",D="${data}";
