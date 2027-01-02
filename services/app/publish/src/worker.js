@@ -10,14 +10,13 @@
 //
 // A developer CV needs a GitHub sign-in: one CV per account, at /@<login>/cv/. (Anonymous CVs are refused; the ones
 // published before that rule can still be updated or deleted with their key.)
-//   GET    /auth/github?return=<url>   send the visitor to GitHub (no scope: public profile only)
-//   GET    /auth/callback              GitHub sends them back; we read their login, keep no token, and return them
+//   GET    /auth/github?return=<url>   send the visitor to login.flisk.si, which asks GitHub who they are
+//   GET    /auth/callback              login sends them back with a signed token; we read their login and return them
 //                                      to <url>#gh=<session>, a signed one-hour session that holds only the login
 //   GET    /v1/me                      Bearer <session> → {login}
 //   PUT    /v1/me/space  {cv}          Bearer <session> → 202 {url}   save the CV at /@<login>/cv/ (new or new version)
 //   DELETE /v1/me/space                Bearer <session> → 202 {url}   take it down
-// The GitHub access token is used once to read /user and is then dropped. Secrets: GITHUB_CLIENT_ID is a var;
-// GITHUB_CLIENT_SECRET and SESSION_SECRET are secrets.
+// This worker has no GitHub app for sign-in and never sees a GitHub token of a person. SESSION_SECRET is a secret.
 //
 // Nothing is stored here. The worker checks the request, then sends a repository_dispatch to flisk-sh/pages; the
 // publish-anon workflow runs the same check as every other publish and commits the branch space/anon/<id>. Only
@@ -33,6 +32,7 @@
 // Settings (wrangler.toml [vars]): PAGES_REPO, PAGES_ORIGIN, PUBLISH_ORIGIN, ALLOWED_ORIGINS (comma-separated),
 // MAX_PER_IP_HOUR, MAX_PER_IP_DAY, MAX_PER_HOUR, MAX_CI_PER_HOUR, MAX_CI_PER_DAY. Secret: GITHUB_TOKEN (fine-grained, flisk-sh/pages only,
 // Contents: read and write, which repository_dispatch needs).
+import { fliskSession } from "./flisk-session.js";
 import { handleReport } from "./report.js";
 
 
@@ -288,44 +288,36 @@ export function safeReturn(env, value) {
 	}
 }
 
-const cookie = (value, maxAge) => `gh_state=${value}; Max-Age=${maxAge}; Path=/auth; HttpOnly; Secure; SameSite=Lax`;
+// Flisk Login proves who the person is (flisk-sh/connectors ADR 0126 and 0163). Only its start and return are used here: the signed-in
+// part is the one-hour session above, which the page that asked keeps, so this host sets no session cookie.
+const auth = fliskSession({ slug: "publish", donePath: "/auth/callback" });
+const authEnv = (env) => ({ PUBLIC_ORIGIN: env.PUBLISH_ORIGIN, LOGIN_ORIGIN: env.LOGIN_ORIGIN, LOGIN_PUBLIC_KEY: env.LOGIN_PUBLIC_KEY, SESSION_SECRET: env.SESSION_SECRET });
 
-async function startLogin(request, env) {
-	const url = new URL(request.url);
-	const back = safeReturn(env, url.searchParams.get("return") ?? "");
-	if (!back || !env.GITHUB_CLIENT_ID || !env.SESSION_SECRET) return json({ error: "sign-in is not set up for that page" }, 400);
-	const state = newToken();
-	const q = new URLSearchParams({ client_id: env.GITHUB_CLIENT_ID, redirect_uri: `${env.PUBLISH_ORIGIN}/auth/callback`, state, allow_signup: "false" });
-	return new Response(null, {
-		status: 302,
-		headers: { location: `https://github.com/login/oauth/authorize?${q}`, "set-cookie": cookie(`${state}.${b64(new TextEncoder().encode(back))}`, 600) },
-	});
+// The page to return to, while the person is at login. A portfolio's address holds all its ratings, so it can be long.
+const BACK = "__Host-publish_back";
+const backCookie = (value, maxAge) => `${BACK}=${value}; Max-Age=${maxAge}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+function backOf(request, env) {
+	const kept = new RegExp(`(?:^|;\\s*)${BACK}=([\\w-]+)`).exec(request.headers.get("cookie") ?? "")?.[1] ?? "";
+	try { return safeReturn(env, new TextDecoder().decode(unb64(kept))); } catch { return ""; }
 }
 
-async function finishLogin(request, env, fetcher) {
-	const url = new URL(request.url);
-	const [state, back64] = (/(?:^|;\s*)gh_state=([^;]+)/.exec(request.headers.get("cookie") ?? "")?.[1] ?? "").split(".");
-	const code = url.searchParams.get("code") ?? "";
-	if (!TOKEN.test(state ?? "") || state !== url.searchParams.get("state") || !code || !back64)
-		return json({ error: "that sign-in did not start here; try again" }, 400);
-	const back = safeReturn(env, new TextDecoder().decode(unb64(back64)));
-	if (!back) return json({ error: "bad return page" }, 400);
-	const token = await fetcher("https://github.com/login/oauth/access_token", {
-		method: "POST",
-		headers: { accept: "application/json", "content-type": "application/json", "user-agent": "pages-publish-worker" },
-		body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code, redirect_uri: `${env.PUBLISH_ORIGIN}/auth/callback` }),
-	}).then((r) => r.json()).catch(() => ({}));
-	if (typeof token.access_token !== "string") return json({ error: "GitHub did not accept that sign-in; try again" }, 400);
-	const me = await fetcher("https://api.github.com/user", {
-		headers: { authorization: `Bearer ${token.access_token}`, accept: "application/vnd.github+json", "user-agent": "pages-publish-worker" },
-	}).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-	const login = String(me.login ?? "").toLowerCase();
-	if (!HANDLE.test(login)) return json({ error: "could not read your GitHub login" }, 502);
-	// The access token goes no further than this function.
-	return new Response(null, {
-		status: 302,
-		headers: { location: `${back}#gh=${await signSession(env, login)}`, "set-cookie": cookie("", 0), "referrer-policy": "no-referrer" },
-	});
+async function startLogin(request, env) {
+	const back = safeReturn(env, new URL(request.url).searchParams.get("return") ?? "");
+	const kept = b64(new TextEncoder().encode(back));
+	if (!back || kept.length > 3000 || !auth.ready(authEnv(env))) return json({ error: "sign-in is not set up for that page" }, 400);
+	const res = auth.start(request, authEnv(env));
+	res.headers.append("set-cookie", backCookie(kept, 600));
+	return res;
+}
+
+async function finishLogin(request, env) {
+	const { user } = await auth.done(request, authEnv(env));
+	const back = backOf(request, env);
+	const res = user && back
+		? new Response(null, { status: 302, headers: { location: `${back}#gh=${await signSession(env, user.login)}`, "cache-control": "no-store", "referrer-policy": "no-referrer" } })
+		: json({ error: "that sign-in did not start here or took too long; try again" }, 400);
+	for (const line of [auth.clearState(authEnv(env)), backCookie("", 0)]) res.headers.append("set-cookie", line);
+	return res;
 }
 
 async function ownSpace(request, env, fetcher, headers, url) {
@@ -542,7 +534,7 @@ export async function handle(request, env, fetcher = fetch) {
 		});
 
 	if (request.method === "GET" && url.pathname === "/auth/github") return startLogin(request, env);
-	if (request.method === "GET" && url.pathname === "/auth/callback") return finishLogin(request, env, fetcher);
+	if (request.method === "GET" && url.pathname === "/auth/callback") return finishLogin(request, env);
 	if (url.pathname === "/v1/me" && request.method === "GET") return ownSpace(request, env, fetcher, headers, url);
 	if (url.pathname === "/v1/me/space" && (request.method === "PUT" || request.method === "DELETE"))
 		return ownSpace(request, env, fetcher, headers, url);
