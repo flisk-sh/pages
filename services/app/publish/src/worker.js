@@ -29,7 +29,7 @@
 //   GET    /v1/spaces/<handle>/<slug>/head  → {sha, source, date} of the space's newest version, or {sha: null}
 //                                      (public; what a CI job waits on: its version is checked and committed)
 //
-// Settings (wrangler.toml [vars]): PAGES_REPO, PAGES_ORIGIN, PUBLISH_ORIGIN, ALLOWED_ORIGINS (comma-separated),
+// Settings (wrangler.toml [vars]): PAGES_REPO, PAGES_ORIGIN, PUBLISH_ORIGIN, ALLOWED_ORIGINS and SIGN_IN_ORIGINS (comma-separated),
 // MAX_PER_IP_HOUR, MAX_PER_IP_DAY, MAX_PER_HOUR, MAX_CI_PER_HOUR, MAX_CI_PER_DAY. Secret: GITHUB_TOKEN (fine-grained, flisk-sh/pages only,
 // Contents: read and write, which repository_dispatch needs).
 import { fliskSession } from "./flisk-session.js";
@@ -277,12 +277,13 @@ export async function readSession(env, token, now = Date.now()) {
 	}
 }
 
-/** Only an http(s) page on an allowed site may be returned to, so the redirect cannot be turned on another site. */
+/** Only a page on these sites may be returned to with a session. Never pages.flisk.si: visitors publish their own pages there, and
+ *  such a page could take the session of whoever opens it. */
 export function safeReturn(env, value) {
 	try {
 		const u = new URL(value);
-		const allowed = (env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-		return allowed.includes(u.origin) ? u.origin + u.pathname + u.search : "";
+		const allowed = (env.SIGN_IN_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+		return allowed.includes(u.origin) && u.origin !== env.PAGES_ORIGIN ? u.origin + u.pathname + u.search : "";
 	} catch {
 		return "";
 	}
@@ -304,7 +305,7 @@ function backOf(request, env) {
 async function startLogin(request, env) {
 	const back = safeReturn(env, new URL(request.url).searchParams.get("return") ?? "");
 	const kept = b64(new TextEncoder().encode(back));
-	if (!back || kept.length > 3000 || !auth.ready(authEnv(env))) return json({ error: "sign-in is not set up for that page" }, 400);
+	if (!back || kept.length > 3800 || !auth.ready(authEnv(env))) return json({ error: "sign-in is not set up for that page" }, 400);
 	const res = auth.start(request, authEnv(env));
 	res.headers.append("set-cookie", backCookie(kept, 600));
 	return res;

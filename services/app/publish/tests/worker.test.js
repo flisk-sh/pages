@@ -5,7 +5,8 @@ const env = {
 	PAGES_REPO: "flisk-sh/pages",
 	PAGES_ORIGIN: "https://pages.test",
 	PUBLISH_ORIGIN: "https://publish.test",
-	ALLOWED_ORIGINS: "https://roadmap.test",
+	ALLOWED_ORIGINS: "https://roadmap.test,https://pages.test",
+	SIGN_IN_ORIGINS: "https://roadmap.test",
 	GITHUB_TOKEN: "t",
 };
 /** A fetch that records the dispatches the worker sends and answers like GitHub. */
@@ -257,6 +258,12 @@ describe("signing in through login.flisk.si", () => {
 		expect(safeReturn(auth, "https://roadmap.test/a?b=1#x")).toBe("https://roadmap.test/a?b=1");
 		const planted = await callback({ cookies: ([state]) => [state, `__Host-publish_back=${b64u("https://evil.test/")}`] });
 		expect([planted.status, planted.headers.get("location")]).toEqual([400, null]);
+	});
+
+	it("never gives a session to a page that a visitor published", async () => {
+		const page = "https://pages.test/@mallory/evil/";
+		expect((await start(page)).status).toBe(400);
+		expect(safeReturn({ ...auth, SIGN_IN_ORIGINS: "https://pages.test" }, page)).toBe("");
 	});
 
 	it("returns a signed session to the page that asked, also to a long address", async () => {

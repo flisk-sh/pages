@@ -9,6 +9,8 @@ PAGES_REPO = "flisk-sh/pages"
 PAGES_ORIGIN = "https://pages.flisk.si"
 PUBLISH_ORIGIN = "https://publish.flisk.si"
 ALLOWED_ORIGINS = "https://roadmap.flisk.si,https://pages.flisk.si,https://tools.flisk.si"
+# Who may get a signed-in session back. Never pages.flisk.si: visitors publish their own pages there.
+SIGN_IN_ORIGINS = "https://roadmap.flisk.si,https://tools.flisk.si"
 LOGIN_ORIGIN = "https://login.flisk.si"
 LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0" # public: https://login.flisk.si/key
 MAX_REPORTS_PER_IP_HOUR = "3"
