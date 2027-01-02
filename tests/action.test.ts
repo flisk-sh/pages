@@ -40,6 +40,10 @@ describe("GitHub Action bash execution script", () => {
 	const runMatch = actionYaml.match(/run:\s*\|\n([\s\S]+)$/);
 	const bashScript = runMatch ? runMatch[1].replace(/^[ ]{8}/gm, "") : "";
 
+	// The first start of node on a fresh runner has taken more than five seconds (the deploy of main failed on it twice),
+	// and the next one 36 ms. Start it once here, outside any test, so that no test pays for that against its time limit.
+	Bun.spawnSync(["node", join(rootDir, "bin", "pages.mjs"), "check", join(rootDir, "evals", "fixtures", "gpu-demo")]);
+
 	const runActionScript = (
 		overrides: Partial<
 			Record<"PG_PATH" | "PG_COMMAND" | "PG_SLUG" | "PG_WAIT" | "GH_TOKEN", string>
