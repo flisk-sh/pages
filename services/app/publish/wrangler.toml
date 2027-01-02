@@ -9,7 +9,10 @@ PAGES_REPO = "flisk-sh/pages"
 PAGES_ORIGIN = "https://pages.flisk.si"
 PUBLISH_ORIGIN = "https://publish.flisk.si"
 ALLOWED_ORIGINS = "https://roadmap.flisk.si,https://pages.flisk.si,https://tools.flisk.si"
-GITHUB_CLIENT_ID = "Ov23liQT0l2ro3Ajvwk5" # the OAuth app's client id (Settings → Developer settings → OAuth Apps)
+# Who may get a signed-in session back. Never pages.flisk.si: visitors publish their own pages there.
+SIGN_IN_ORIGINS = "https://roadmap.flisk.si,https://tools.flisk.si"
+LOGIN_ORIGIN = "https://login.flisk.si"
+LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0" # public: https://login.flisk.si/key
 MAX_REPORTS_PER_IP_HOUR = "3"
 MAX_REPORTS_PER_IP_DAY = "10"
 # The operator's PUBLIC key for locking reports (RSA-OAEP). The private half is held by the operator: scripts/reports.ts.
@@ -22,8 +25,7 @@ MAX_CI_PER_DAY = "100"
 
 # Secret (set once): bunx wrangler@4 secret put GITHUB_TOKEN
 #   a fine-grained token for flisk-sh/pages only, "Contents: read and write" (repository_dispatch needs it)
-# Sign in with GitHub (optional): an OAuth app whose callback is https://publish.flisk.si/auth/callback, no scopes.
-#   bunx wrangler@4 secret put GITHUB_CLIENT_SECRET
+# Sign-in goes through login.flisk.si and needs one secret here:
 #   bunx wrangler@4 secret put SESSION_SECRET      (any long random string)
 
 # Stored logs: errors and console lines, not a record of every request (invocation_logs).

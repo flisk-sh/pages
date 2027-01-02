@@ -13,7 +13,7 @@ the pull request's files. `publish-anon.yml` and `remove.yml` follow the same pa
 
 ## Secrets
 
-The publish Worker (`services/app/publish`) holds `GITHUB_TOKEN` (write access to this repo), `GITHUB_CLIENT_SECRET`
+The publish Worker (`services/app/publish`) holds `GITHUB_TOKEN` (write access to this repo)
 and `SESSION_SECRET`. Never print them or commit them. Local copies live in `.dev.vars` and `.env`, which are ignored.
 
 <!-- gel:principles:start -->

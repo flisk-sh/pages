@@ -1,11 +1,12 @@
-import { describe, expect, it } from "bun:test";
+import { beforeAll, describe, expect, it } from "bun:test";
 import { ROBOTS, checkMarkdown, clientIp, handle, MAX_MARKDOWN_BYTES, newId, newToken, readSession, safeReturn, sha256, signSession } from "../src/worker.js";
 
 const env = {
 	PAGES_REPO: "flisk-sh/pages",
 	PAGES_ORIGIN: "https://pages.test",
 	PUBLISH_ORIGIN: "https://publish.test",
-	ALLOWED_ORIGINS: "https://roadmap.test",
+	ALLOWED_ORIGINS: "https://roadmap.test,https://pages.test",
+	SIGN_IN_ORIGINS: "https://roadmap.test",
 	GITHUB_TOKEN: "t",
 };
 /** A fetch that records the dispatches the worker sends and answers like GitHub. */
@@ -220,57 +221,68 @@ describe("helpers", () => {
 	});
 });
 
-describe("signing in with GitHub", () => {
-	const auth = { ...env, GITHUB_CLIENT_ID: "cid", GITHUB_CLIENT_SECRET: "sec", SESSION_SECRET: "s3cret" };
+describe("signing in through login.flisk.si", () => {
+	const b64u = (b) => Buffer.from(b).toString("base64url");
+	const keys = crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"]);
+	const auth = { ...env, LOGIN_ORIGIN: "https://login.test", LOGIN_PUBLIC_KEY: "", SESSION_SECRET: "s3cret" };
+	beforeAll(async () => {
+		auth.LOGIN_PUBLIC_KEY = b64u(await crypto.subtle.exportKey("raw", (await keys).publicKey));
+	});
 	const back = "https://roadmap.test/portfolio/?me=bun3";
+	const start = (to = back) => handle(new Request(`https://publish.test/auth/github?return=${encodeURIComponent(to)}`), auth);
+	async function token(claims = {}) {
+		const now = Math.floor(Date.now() / 1000);
+		const payload = b64u(JSON.stringify({ login: "Odykyi", id: 7, aud: "https://publish.test", iat: now, exp: now + 60, ...claims }));
+		return `${payload}.${b64u(await crypto.subtle.sign("Ed25519", (await keys).privateKey, new TextEncoder().encode(payload)))}`;
+	}
+	/** Starts a sign-in and comes back from login, with a token that says `claims`. */
+	async function callback({ claims, to, cookies = (c) => c } = {}) {
+		const res = await start(to);
+		const s = new URL(new URL(res.headers.get("location")).searchParams.get("return")).searchParams.get("s");
+		const cookie = cookies(res.headers.getSetCookie().map((c) => c.split(";")[0])).join("; ");
+		return handle(new Request(`https://publish.test/auth/callback?s=${s}&flisk_token=${await token(claims)}`, { headers: { cookie } }), auth, () => { throw new Error("nobody else is asked"); });
+	}
 
-	it("sends the visitor to GitHub with no scope and remembers where to return", async () => {
-		const res = await handle(new Request(`https://publish.test/auth/github?return=${encodeURIComponent(back)}`), auth);
+	it("sends the visitor to login, which comes back here", async () => {
+		const res = await start();
 		expect(res.status).toBe(302);
 		const to = new URL(res.headers.get("location"));
-		expect(to.origin + to.pathname).toBe("https://github.com/login/oauth/authorize");
-		expect(to.searchParams.get("client_id")).toBe("cid");
-		expect(to.searchParams.get("scope")).toBeNull();
-		expect(to.searchParams.get("redirect_uri")).toBe("https://publish.test/auth/callback");
-		const state = to.searchParams.get("state");
-		expect(res.headers.get("set-cookie")).toContain(`gh_state=${state}.`);
-		expect(res.headers.get("set-cookie")).toContain("HttpOnly");
+		expect(to.origin + to.pathname).toBe("https://login.test/start");
+		expect(to.searchParams.get("return")).toStartWith("https://publish.test/auth/callback?s=");
+		for (const line of res.headers.getSetCookie()) expect(line).toMatch(/^__Host-.*HttpOnly.*Secure/);
 	});
 
 	it("does not return to a page outside the allowed sites", async () => {
-		const res = await handle(new Request("https://publish.test/auth/github?return=https%3A%2F%2Fevil.test%2F"), auth);
-		expect(res.status).toBe(400);
+		expect((await start("https://evil.test/")).status).toBe(400);
 		expect(safeReturn(auth, "javascript:alert(1)")).toBe("");
 		expect(safeReturn(auth, "https://roadmap.test/a?b=1#x")).toBe("https://roadmap.test/a?b=1");
+		const planted = await callback({ cookies: ([state]) => [state, `__Host-publish_back=${b64u("https://evil.test/")}`] });
+		expect([planted.status, planted.headers.get("location")]).toEqual([400, null]);
 	});
 
-	async function callback(cookieState) {
-		const start = await handle(new Request(`https://publish.test/auth/github?return=${encodeURIComponent(back)}`), auth);
-		const cookie = start.headers.get("set-cookie").split(";")[0].replace(/gh_state=[a-f0-9]+/, (m) => (cookieState ? `gh_state=${cookieState}` : m));
-		const calls = [];
-		const fetcher = async (url, init) => {
-			calls.push(url);
-			if (url.includes("access_token")) return Response.json({ access_token: "tok" });
-			return Response.json({ login: "Odykyi" });
-		};
-		const stateParam = new URL(start.headers.get("location")).searchParams.get("state");
-		const res = await handle(new Request(`https://publish.test/auth/callback?code=c&state=${stateParam}`, { headers: { cookie } }), auth, fetcher);
-		return { res, calls };
-	}
-
-	it("trades the code for a login, returns a signed session and keeps the GitHub token to itself", async () => {
-		const { res, calls } = await callback();
-		expect(res.status).toBe(302);
-		const to = res.headers.get("location");
-		expect(to.startsWith("https://roadmap.test/portfolio/?me=bun3#gh=gh1.")).toBe(true);
-		expect(to).not.toContain("tok");
-		expect(await readSession(auth, to.split("#gh=")[1])).toBe("odykyi");
-		expect(calls).toHaveLength(2);
+	it("never gives a session to a page that a visitor published", async () => {
+		const page = "https://pages.test/@mallory/evil/";
+		expect((await start(page)).status).toBe(400);
+		expect(safeReturn({ ...auth, SIGN_IN_ORIGINS: "https://pages.test" }, page)).toBe("");
 	});
 
-	it("refuses a callback whose state does not match the cookie", async () => {
-		const { res } = await callback("0".repeat(48));
-		expect(res.status).toBe(400);
+	it("returns a signed session to the page that asked, also to a long address", async () => {
+		for (const to of [back, `https://roadmap.test/portfolio/?me=${"helm2,".repeat(300)}`]) {
+			const res = await callback({ to });
+			expect(res.status).toBe(302);
+			const [page, session] = res.headers.get("location").split("#gh=");
+			expect(page).toBe(to);
+			expect(session).toStartWith("gh1.");
+			expect(await readSession(auth, session)).toBe("odykyi");
+			expect(res.headers.getSetCookie().every((c) => /Max-Age=0/.test(c))).toBe(true);
+		}
+	});
+
+	it("refuses a token for another site, an old one, and a sign-in that this browser did not start", async () => {
+		for (const more of [{ claims: { aud: "https://chat.test" } }, { claims: { exp: 1 } }, { cookies: () => [] }, { cookies: ([, kept]) => [kept] }]) {
+			const res = await callback(more);
+			expect([res.status, res.headers.get("location")]).toEqual([400, null]);
+		}
 	});
 
 	it("signs sessions that expire and cannot be forged", async () => {
